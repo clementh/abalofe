@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Abalofe : apprendre l'influence du poids de l'équipage sur la trajectoire d'un dériveur ou d'un catamaran."
+    />
+    <title>Abalofe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>Abalofe</h1>
+        <p>Apprendre à barrer avec son poids : déplace l'équipage, observe la gîte, l'assiette et la route.</p>
+      </div>
+      <div class="ctl">
+        <div class="seg" id="boats" role="radiogroup" aria-label="Support"></div>
+        <label
+          >Mode
+          <select id="mode"></select
+        ></label>
+        <label
+          >Vent <input type="range" id="tws" min="3" max="25" step="1" value="10" /><output id="twsO"
+            >10 nd</output
+          ></label
+        >
+      </div>
+    </header>
+    <main class="game">
+      <section>
+        <div class="fig sea">
+          <canvas id="sea" aria-label="Plan d'eau : le bateau vu du dessus"></canvas>
+          <div class="hud" id="hud"></div>
+          <div class="over" id="over" hidden>
+            <div class="card">
+              <h2 id="overT"></h2>
+              <p id="overP"></p>
+              <button id="overB">Recommencer</button>
+            </div>
+          </div>
+        </div>
+        <div class="helm">
+          <label for="rud">Barre</label><span class="sd">◀ vers bâbord</span>
+          <input type="range" id="rud" min="-30" max="30" step="1" value="0" /><span class="sd">vers tribord ▶</span>
+          <output id="rudO">0°</output><span class="lock" id="lock"></span>
+          <div class="push"><button id="pause">Pause</button><button id="reset">Recommencer</button></div>
+        </div>
+      </section>
+      <aside class="side">
+        <div class="panel">
+          <h3>Plan du bateau <small>glisse les équipiers</small></h3>
+          <div class="fig plan">
+            <canvas id="plan" tabindex="0" aria-label="Plan du bateau, équipage déplaçable"></canvas>
+          </div>
+          <div class="crew" id="crewCtl"></div>
+        </div>
+        <div class="panel">
+          <h3>Instruments</h3>
+          <div class="fig inst"><canvas id="inst"></canvas></div>
+          <div class="tend" id="tend"></div>
+        </div>
+        <div class="panel msg" aria-live="polite">
+          <h3 id="msgT"></h3>
+          <p id="msgP"></p>
+        </div>
+      </aside>
+    </main>
+    <section class="rules">
+      <h2>Les règles à retenir</h2>
+      <div class="cards">
+        <div>
+          <h3>La gîte</h3>
+          <p>
+            Gîte sous le vent : le bateau devient ardent et lofe. Gîte au vent : il abat. C'est ainsi qu'on barre sans
+            safran et qu'on aide un virement ou un empannage.
+          </p>
+        </div>
+        <div>
+          <h3>L'assiette</h3>
+          <p>
+            Poids devant : le centre de dérive avance, le bateau lofe. Poids derrière : il abat. Par petit temps, on
+            avance pour dégager le tableau arrière ; dans la brise au portant, on recule pour libérer l'étrave.
+          </p>
+        </div>
+        <div>
+          <h3>La vitesse</h3>
+          <p>
+            Un dériveur va le plus vite à plat. Chaque coup de barre freine : un bateau bien équilibré se barre du bout
+            des doigts.
+          </p>
+        </div>
+        <div>
+          <h3>Le catamaran</h3>
+          <p>
+            On fait voler la coque au vent juste au ras de l'eau. Au portant dans la brise, tout le monde recule, sinon
+            l'étrave sous le vent plonge et le cata enfourne.
+          </p>
+        </div>
+      </div>
+      <p class="keys">
+        Clavier : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> (ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)
+        déplacent l'équipier sélectionné, <kbd>Tab</kbd> change d'équipier, <kbd>←</kbd> <kbd>→</kbd> barre,
+        <kbd>↓</kbd> barre au centre, <kbd>P</kbd> pause, <kbd>R</kbd> recommencer.
+      </p>
+      <p class="note">
+        Modèle simplifié à but pédagogique : caractéristiques des bateaux approximatives, voile réglée automatiquement
+        (elle choque d'elle-même si le bateau gîte trop), sans vagues ni courant. À valider avec des moniteurs.
+      </p>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

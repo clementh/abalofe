@@ -1,0 +1,433 @@
+/* VOICE: moniteur de club, sportif et clair ; on apprend en jouant.
+   IDEA: le plan d'eau d'un entraînement, avec bouées orange, et le tableau du moniteur à côté.
+   PICTURE: la mer vue d'en haut avec le bateau, son sillage et le vent ; le plan du bateau où l'on déplace l'équipage.
+   COLOUR and TYPE: eau turquoise de Méditerranée, voiles blanches, orange bouée ; Barlow Semi Condensed + Barlow.
+   LAYOUT: barre de réglages, plan d'eau à gauche, plan du bateau et instruments à droite, règles en bas. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eef5f5, #06181d);
+  --ink: light-dark(#0b2a33, #e2f0f1);
+  --muted: light-dark(#4b6870, #98b5ba);
+  --panel: light-dark(#fff, #0c262d);
+  --line: light-dark(#cfe0e2, #1e424b);
+  --top: light-dark(#0f5f6e, #08313a);
+  --sea: light-dark(#1d8c9e, #0b4f5c);
+  --sea2: light-dark(#13707f, #073a44);
+  --acc: #ff6a1f;
+  --luff: light-dark(#c9381e, #ff8d6e);
+  --bear: light-dark(#1d64c4, #86b6ff);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.5 Barlow,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+h1,
+h2,
+h3 {
+  font-family: 'Barlow Semi Condensed', Barlow, sans-serif;
+  line-height: 1.05;
+  margin: 0;
+  text-wrap: balance;
+}
+button,
+select,
+input {
+  font: inherit;
+}
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 600;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+.fig {
+  position: relative;
+}
+.fig > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.top {
+  background: var(--top);
+  color: #fff;
+  padding: 14px max(3vw, 16px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  align-items: center;
+  justify-content: space-between;
+}
+.top h1 {
+  font-size: clamp(24px, 3vw, 32px);
+}
+.top p {
+  margin: 2px 0 0;
+  color: #cde8ec;
+  font-size: 15px;
+}
+.ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seg button {
+  background: transparent;
+  color: #fff;
+  border-color: #ffffff55;
+  padding: 0 12px;
+}
+.seg button[aria-checked='true'] {
+  background: #fff;
+  color: var(--top);
+  border-color: #fff;
+}
+.ctl label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #e6f4f6;
+  font-weight: 500;
+}
+.ctl select {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #ffffff55;
+  background: #ffffff18;
+  color: #fff;
+  padding: 0 10px;
+  font-size: 16px;
+  max-width: 290px;
+}
+.ctl select option {
+  color: #0b2a33;
+}
+.ctl output {
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 600;
+}
+input[type='range'] {
+  accent-color: var(--acc);
+  min-height: 44px;
+  width: 150px;
+}
+.game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  gap: 16px;
+  padding: 16px max(3vw, 16px);
+  max-width: 1500px;
+  margin: 0 auto;
+}
+.sea {
+  min-height: 520px;
+  height: calc(100vh - 230px);
+  max-height: 760px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--sea);
+}
+.hud {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 110px);
+}
+.hud span {
+  background: #04262ecc;
+  color: #fff;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hud b {
+  font-family: 'Barlow Semi Condensed';
+  font-size: 18px;
+  margin-right: 4px;
+}
+.over {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #03222a99;
+  padding: 16px;
+}
+.over[hidden] {
+  display: none;
+}
+.over .card {
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 22px 24px;
+  max-width: 420px;
+}
+.over h2 {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+.over p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.over button {
+  background: var(--acc);
+  color: #fff;
+  border: 0;
+}
+.helm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.helm label {
+  font-weight: 600;
+}
+.helm .sd {
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.helm input {
+  width: min(320px, 60vw);
+}
+.helm output {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.helm .push {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.lock {
+  color: var(--acc);
+  font-weight: 600;
+  font-size: 14px;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.panel h3 {
+  font-size: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.panel h3 small {
+  font: 500 13px Barlow;
+  color: var(--muted);
+}
+.plan {
+  height: 300px;
+  margin-top: 6px;
+  touch-action: none;
+}
+.inst {
+  height: 170px;
+  margin-top: 6px;
+}
+.crew {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.crew .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.crew .row button {
+  min-width: 110px;
+  justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+}
+.crew .row button[aria-pressed='true'] {
+  border-color: var(--acc);
+  box-shadow: inset 0 0 0 1px var(--acc);
+}
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex: none;
+  border: 2px solid #0006;
+}
+.crew input {
+  flex: 1;
+  width: auto;
+}
+.crew output {
+  width: 52px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tend {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.tend .bar {
+  position: relative;
+  height: 14px;
+  background: var(--bg);
+  border-radius: 7px;
+}
+.tend .bar::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--muted);
+}
+.tend .bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 7px;
+}
+.tend .ax {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+.msg h3 {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+.msg p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+@media (max-width: 900px) {
+  .game {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sea {
+    height: 58vh;
+    min-height: 360px;
+  }
+}
+@media (max-width: 600px) {
+  .helm .push {
+    margin-left: 0;
+  }
+  .top p {
+    display: none;
+  }
+}
+.rules {
+  padding: 24px max(3vw, 16px) 40px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+.rules h2 {
+  font-size: 32px;
+  margin-bottom: 14px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+}
+.cards div {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+.cards h3 {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+.cards p {
+  margin: 0;
+  font-size: 16px;
+}
+.keys,
+.note {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 16px 0 0;
+  max-width: 70ch;
+}
+kbd {
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0 5px;
+  font: 600 13px Barlow;
+  background: var(--panel);
+}

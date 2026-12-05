@@ -1,0 +1,31 @@
+# Abalofe
+
+**Apprendre à barrer avec son poids.** Un jeu web pour comprendre et s'entraîner sur l'influence de la position de
+l'équipage (gîte, assiette) sur la trajectoire d'un Optimist, d'un RS Feva, d'un ILCA, d'un Hobie Cat 14 et d'un
+Hobie Cat 16.
+
+👉 Jouer : https://clementh.github.io/abalofe/
+
+## Ce qu'on y apprend
+
+- **Gîte sous le vent → le bateau lofe ; gîte au vent → il abat.**
+- **Poids devant → le bateau lofe ; poids derrière → il abat.**
+- Un dériveur va le plus vite à plat ; chaque coup de barre freine.
+- En catamaran : faire voler la coque au ras de l'eau, reculer au portant dans la brise pour ne pas enfourner.
+
+Trois défis : slalom au travers sans safran, tenir le près sans safran, parcours avec barre pénalisée.
+
+## Développement
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run check      # typage + lint + tests + build
+npm run test:e2e   # test navigateur
+```
+
+Le modèle physique est décrit dans [docs/modele.md](docs/modele.md). Les conventions de contribution (humaines et IA)
+sont dans [CLAUDE.md](CLAUDE.md).
+
+Les caractéristiques des bateaux sont approximatives : les retours de moniteurs sont les bienvenus (ouvrir une issue en
+décrivant le comportement attendu sur l'eau).

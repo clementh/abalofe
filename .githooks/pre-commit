@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse un commit si le typage, le lint ou les tests échouent.
+# Activé automatiquement par `npm install` (script « prepare »).
+npm run -s typecheck && npm run -s lint && npm test --silent
