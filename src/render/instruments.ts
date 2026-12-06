@@ -1,27 +1,60 @@
-// Instruments : vue arrière (gîte) et vue de côté (assiette exagérée), risque d'enfournement pour les catas.
+// Instruments incrustés dans la vue principale : vue arrière (gîte) et vue de côté (assiette exagérée).
 import { clamp, DEG } from '../physics/model';
-import type { Scene, Surface } from './scene';
+import type { Scene } from './scene';
 import { BUOY_COL, crewColor } from './scene';
+import type { Rect } from './view';
 
 const FONT = 'Barlow, sans-serif';
 const TITLE_FONT = '"Barlow Semi Condensed", sans-serif';
 
-export function drawInstruments(S: Surface, s: Scene): void {
-  const { ctx, W, H } = S;
-  if (!W) return;
-  const { b, st, f, css } = s;
-  ctx.clearRect(0, 0, W, H);
-  const half = W / 2;
-  const wl = H - 46;
+/** Fond de panneau semi-opaque, coins arrondis ; le contenu est découpé à l'intérieur. */
+function panel(ctx: CanvasRenderingContext2D, r: Rect, s: Scene): void {
+  ctx.translate(r.x, r.y);
+  ctx.beginPath();
+  ctx.roundRect(0, 0, r.w, r.h, 10);
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = s.css.panel;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.clip();
+}
 
-  // --- vue arrière : tribord à droite, la gîte fait tourner le bateau ---
-  const span = b.B + 2 * b.lim.yMax * 0.6;
-  const sc = Math.min((half - 16) / span, (H - 50) / (b.hCE * 1.7 + 0.6));
-  ctx.fillStyle = css.sea;
-  ctx.fillRect(4, wl, half - 12, H - wl - 26);
+function title(ctx: CanvasRenderingContext2D, s: Scene, txt: string): void {
+  ctx.fillStyle = s.css.muted;
+  ctx.font = `500 12px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(txt, 8, 15);
+}
+
+function verdict(ctx: CanvasRenderingContext2D, s: Scene, r: Rect, gros: string, petit: string): void {
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = s.css.ink;
+  ctx.font = `700 17px ${TITLE_FONT}`;
+  ctx.fillText(gros, 8, r.h - 7);
+  if (petit) {
+    const w = ctx.measureText(gros).width;
+    ctx.font = `500 12px ${FONT}`;
+    ctx.fillStyle = s.css.muted;
+    ctx.fillText(petit, 14 + w, r.h - 7);
+  }
+}
+
+/** Vue arrière : tribord à droite ; la gîte fait tourner le bateau. */
+export function drawBackView(ctx: CanvasRenderingContext2D, r: Rect, s: Scene): void {
+  const { b, st, f, css } = s;
   ctx.save();
-  ctx.translate(half / 2, wl);
-  // un cata qui vole pivote autour de sa coque sous le vent
+  panel(ctx, r, s);
+  const wl = r.h - 36;
+  const span = b.B + 2 * b.lim.yMax * 0.6;
+  // l'échelle privilégie la largeur (équipage lisible) ; le haut du mât peut sortir du cadre
+  const sc = Math.min((r.w - 16) / span, (wl - 30) / 0.8);
+  ctx.fillStyle = css.sea;
+  ctx.fillRect(0, wl, r.w, r.h - wl - 24);
+  ctx.save();
+  ctx.translate(r.w / 2, wl);
+  // un catamaran qui vole pivote autour de sa coque sous le vent
   const piv = b.type === 'cata' && Math.abs(st.phi) > 2 * DEG ? Math.sign(st.phi) * (b.B / 2 - 0.2) * sc : 0;
   ctx.translate(piv, 0);
   ctx.rotate(st.phi);
@@ -55,8 +88,7 @@ export function drawInstruments(S: Surface, s: Scene): void {
   ctx.lineTo(0, -(b.hCE * 1.7) * sc);
   ctx.stroke();
   s.crew.forEach((c, i) => {
-    const out = Math.abs(c.y) > b.lim.yAssis;
-    const cy = out ? -0.55 * sc : -0.6 * sc;
+    const cy = Math.abs(c.y) > b.lim.yAssis ? -0.55 * sc : -0.6 * sc;
     if (Math.abs(c.y) > b.lim.yRappel + 0.01) {
       ctx.strokeStyle = css.muted;
       ctx.lineWidth = 1;
@@ -74,35 +106,34 @@ export function drawInstruments(S: Surface, s: Scene): void {
     ctx.stroke();
   });
   ctx.restore();
-  const heel = st.phi / DEG;
+  title(ctx, s, 'Vue arrière');
+  const heel = Math.abs(st.phi / DEG);
   const sousLeVent = -f.sgn * st.phi > 0;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = css.ink;
-  ctx.font = `700 18px ${TITLE_FONT}`;
-  ctx.fillText(`Gîte ${Math.abs(heel).toFixed(0)}°`, 6, H - 6);
-  ctx.font = `500 13px ${FONT}`;
-  ctx.fillStyle = css.muted;
-  ctx.fillText(Math.abs(heel) < 2 ? 'à plat' : sousLeVent ? 'sous le vent' : 'au vent', 76, H - 6);
-  ctx.fillText('Vue arrière', 6, 14);
+  verdict(ctx, s, r, `Gîte ${heel.toFixed(0)}°`, heel < 2 ? 'à plat' : sousLeVent ? 'sous le vent' : 'au vent');
+  ctx.restore();
+}
 
-  // --- vue de côté : avant à droite, assiette exagérée ---
-  const s2 = (half - 20) / (b.L * 1.1);
-  const x0 = half + half / 2;
+/** Vue de côté : avant à droite, assiette exagérée ; risque d'enfournement pour les catamarans. */
+export function drawSideView(ctx: CanvasRenderingContext2D, r: Rect, s: Scene): void {
+  const { b, f, css } = s;
+  ctx.save();
+  panel(ctx, r, s);
+  const wl = r.h - 36;
+  const sc = (r.w - 24) / (b.L * 1.1);
   const th = clamp((f.xr / b.L) * 3, -0.14, 0.14);
   ctx.fillStyle = css.sea;
-  ctx.fillRect(half + 6, wl, half - 10, H - wl - 26);
+  ctx.fillRect(0, wl, r.w, r.h - wl - 24);
   ctx.save();
-  ctx.translate(x0, wl);
+  ctx.translate(r.w / 2, wl);
   ctx.rotate(th);
   ctx.fillStyle = css.panel;
   ctx.strokeStyle = css.ink;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo((-b.L / 2) * s2, -0.35 * s2);
-  ctx.lineTo((b.L / 2) * s2, -0.35 * s2);
-  ctx.lineTo((b.L / 2) * s2 * 0.9, 0.05 * s2);
-  ctx.lineTo((-b.L / 2) * s2, 0.12 * s2);
+  ctx.moveTo((-b.L / 2) * sc, -0.35 * sc);
+  ctx.lineTo((b.L / 2) * sc, -0.35 * sc);
+  ctx.lineTo((b.L / 2) * sc * 0.9, 0.05 * sc);
+  ctx.lineTo((-b.L / 2) * sc, 0.12 * sc);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -110,27 +141,29 @@ export function drawInstruments(S: Surface, s: Scene): void {
     ctx.fillStyle = crewColor(i);
     ctx.strokeStyle = '#0b2a33';
     ctx.beginPath();
-    ctx.arc(c.x * s2, -0.6 * s2, Math.max(4, 0.2 * s2), 0, 7);
+    ctx.arc(c.x * sc, -0.6 * sc, Math.max(4, 0.2 * sc), 0, 7);
     ctx.fill();
     ctx.stroke();
   });
   ctx.restore();
-  ctx.fillStyle = css.muted;
-  ctx.font = `500 13px ${FONT}`;
-  ctx.fillText('Vue de côté (exagérée)', half + 6, 14);
-  const dx = f.xo - f.xr;
-  const conseil = Math.abs(dx) < 0.025 * b.L ? 'assiette juste' : dx > 0 ? 'avance le poids' : 'recule le poids';
-  ctx.fillStyle = css.ink;
-  ctx.font = `700 18px ${TITLE_FONT}`;
-  ctx.fillText(conseil, half + 6, H - 6);
+  title(ctx, s, 'Vue de côté (exagérée)');
   if (b.type === 'cata') {
     const rk = clamp(f.risque, 0, 1);
     ctx.fillStyle = css.line;
-    ctx.fillRect(half + 6, 22, half - 12, 6);
+    ctx.fillRect(8, 22, r.w - 16, 5);
     ctx.fillStyle = rk > 0.7 ? css.luff : BUOY_COL;
-    ctx.fillRect(half + 6, 22, (half - 12) * rk, 6);
+    ctx.fillRect(8, 22, (r.w - 16) * rk, 5);
     ctx.fillStyle = css.muted;
-    ctx.font = `500 12px ${FONT}`;
-    ctx.fillText("risque d'enfournement", half + 6, 42);
+    ctx.font = `500 11px ${FONT}`;
+    ctx.fillText("risque d'enfournement", 8, 40);
   }
+  const dx = f.xo - f.xr;
+  verdict(
+    ctx,
+    s,
+    r,
+    Math.abs(dx) < 0.025 * b.L ? 'Assiette juste' : dx > 0 ? 'Avance le poids' : 'Recule le poids',
+    '',
+  );
+  ctx.restore();
 }

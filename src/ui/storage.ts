@@ -20,3 +20,27 @@ export function saveBest(best: Record<string, number>): void {
     // stockage refusé (navigation privée, cadre isolé) : le record vaut pour la session
   }
 }
+
+const PREF = 'abalofe-prefs';
+
+export interface Prefs {
+  conseil: boolean;
+}
+
+export function loadPrefs(): Prefs {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(PREF) ?? '{}');
+    const o = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
+    return { conseil: o.conseil === true };
+  } catch {
+    return { conseil: false };
+  }
+}
+
+export function savePrefs(p: Prefs): void {
+  try {
+    localStorage.setItem(PREF, JSON.stringify(p));
+  } catch {
+    // préférence non mémorisée : sans conséquence
+  }
+}
