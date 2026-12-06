@@ -4,7 +4,7 @@ import { clamp } from '../physics/model';
 import type { Boat } from '../physics/model';
 import type { Scene, Surface } from './scene';
 import { BUOY_COL } from './scene';
-import { boomAngle, crewRadius, drawCrew, drawSail, hullPath, mastX, trampoline } from './shapes';
+import { boomAngle, crewRadius, drawCrew, drawGhosts, drawSail, hullPath, mastX, trampoline } from './shapes';
 
 const FONT = 'Barlow, sans-serif';
 
@@ -64,10 +64,11 @@ export function drawPlan(S: Surface, s: Scene): void {
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
   for (const [lab, x, y] of labels) ctx.fillText(lab, x, y);
-  drawSail(ctx, b, f, sc, s.clock, css.muted);
+  drawSail(ctx, b, f, sc, s.clock);
 
   // équipage, puis repères CV / CD par-dessus
   drawCrew(ctx, b, s.crew, sc);
+  if (s.conseil) drawGhosts(ctx, s.crew, s.conseil, sc, css.ink);
   const selected = s.crew[s.sel];
   if (selected) {
     ctx.strokeStyle = BUOY_COL;

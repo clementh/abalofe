@@ -1,13 +1,14 @@
 // Contrôleur de l'application : état du jeu, commandes (souris, tactile, clavier) et boucle d'animation.
 import { BOAT_IDS, BOATS, type BoatId, type CrewMember } from '../boats/boats';
+import { advise } from '../game/advice';
 import { explain, explainCapsize } from '../game/explain';
 import { makeBuoys, MODE_IDS, MODES, PENALITE_BARRE, score, type Buoy, type ModeId } from '../game/modes';
 import { clamp, DEG, KN, newState, prepare, step, type Boat, type State } from '../physics/model';
-import { drawInstruments } from '../render/instruments';
 import { drawPlan, planGeom, planToBoat } from '../render/plan';
 import { readPalette, setupSurface, crewColor, type Palette, type Scene } from '../render/scene';
 import { drawSea } from '../render/sea';
-import { loadBest, saveBest } from './storage';
+import { loadBest, loadPrefs, saveBest, savePrefs } from './storage';
+import { moveCrew, trackpadGain } from './trackpad';
 
 const DT = 1 / 60;
 const TEND = [
@@ -56,10 +57,13 @@ export function startApp(): void {
     msgP: el('msgP'),
     hud: el('hud'),
     plan: el<HTMLCanvasElement>('plan'),
+    sea: el<HTMLCanvasElement>('sea'),
+    hint: el('hint'),
+    conseil: el<HTMLButtonElement>('conseil'),
+    adviceTxt: el('adviceTxt'),
   };
-  const sea = setupSurface(el<HTMLCanvasElement>('sea'));
+  const sea = setupSurface(ui.sea);
   const plan = setupSurface(ui.plan);
-  const inst = setupSurface(el<HTMLCanvasElement>('inst'));
   const probe = document.createElement('i');
   probe.style.display = 'none';
   document.body.appendChild(probe);
@@ -84,6 +88,8 @@ export function startApp(): void {
   const masses = new Map<string, number>();
   const keys = new Set<string>();
   const best = loadBest();
+  const prefs = loadPrefs();
+  let ghosts: { x: number; y: number }[] | null = null;
 
   // ---------- contrôles ----------
   ui.boats.replaceChildren(
@@ -109,6 +115,18 @@ export function startApp(): void {
   ui.pause.addEventListener('click', togglePause);
   ui.reset.addEventListener('click', reset);
   ui.overB.addEventListener('click', reset);
+  ui.conseil.addEventListener('click', toggleConseil);
+  function toggleConseil(): void {
+    prefs.conseil = !prefs.conseil;
+    savePrefs(prefs);
+    showConseil();
+  }
+  function showConseil(): void {
+    ui.conseil.setAttribute('aria-pressed', String(prefs.conseil));
+    ui.adviceTxt.hidden = !prefs.conseil;
+    if (!prefs.conseil) ghosts = null;
+    msgT = 0;
+  }
 
   function setWind(v: number): void {
     tws = v;
@@ -202,6 +220,7 @@ export function startApp(): void {
     ui.over.hidden = true;
     if (paused) togglePause();
     buildCrewCtl();
+    ghosts = null;
     step(st, b, crew, { tws: tws * KN }, 0, DT);
   }
 
@@ -217,6 +236,7 @@ export function startApp(): void {
     }
     if (k === 'arrowleft' || k === 'arrowright' || k === 'arrowdown') e.preventDefault();
     if (k === 'p') togglePause();
+    if (k === 'c') toggleConseil();
     if (k === 'r') reset();
     if (k === 'arrowdown') setRudder(0);
     keys.add(k);
@@ -267,6 +287,33 @@ export function startApp(): void {
   };
   ui.plan.addEventListener('pointerup', endDrag);
   ui.plan.addEventListener('pointercancel', endDrag);
+
+  // ---------- le plan d'eau sert de trackpad ----------
+  // Un doigt (ou la souris) déplace l'équipier sélectionné ; un deuxième doigt déplace l'autre équipier.
+  const pads = new Map<number, { crew: number; x: number; y: number }>();
+  ui.sea.addEventListener('pointerdown', (e) => {
+    if (done || st.chavire || e.button > 0) return;
+    const used = new Set([...pads.values()].map((p) => p.crew));
+    const ci = used.has(sel) ? crew.findIndex((_, i) => !used.has(i)) : sel;
+    if (ci < 0) return;
+    pads.set(e.pointerId, { crew: ci, x: e.clientX, y: e.clientY });
+    ui.sea.setPointerCapture(e.pointerId);
+    ui.hint.hidden = true;
+    e.preventDefault();
+  });
+  ui.sea.addEventListener('pointermove', (e) => {
+    const p = pads.get(e.pointerId);
+    const c = p && crew[p.crew];
+    if (!p || !c) return;
+    const n = moveCrew(c, e.clientX - p.x, e.clientY - p.y, trackpadGain(sea.W, sea.H, b), b.lim);
+    c.x = n.x;
+    c.y = n.y;
+    p.x = e.clientX;
+    p.y = e.clientY;
+  });
+  const endPad = (e: PointerEvent) => pads.delete(e.pointerId);
+  ui.sea.addEventListener('pointerup', endPad);
+  ui.sea.addEventListener('pointercancel', endPad);
 
   // ---------- simulation ----------
   function tick(dt: number): void {
@@ -350,6 +397,18 @@ export function startApp(): void {
     msgT -= dt;
     if (msgT > 0) return;
     msgT = 0.4;
+    ui.crewCtl.querySelectorAll<HTMLElement>('button[data-i]').forEach((btn, i) => {
+      const c = crew[i];
+      if (!c) return;
+      btn.dataset.x = c.x.toFixed(2);
+      btn.dataset.y = c.y.toFixed(2);
+    });
+    if (prefs.conseil) {
+      const c = advise(st, b, crew, { tws: tws * KN });
+      const strong = document.createElement('b');
+      strong.textContent = 'Position conseillée : ';
+      ui.adviceTxt.replaceChildren(strong, c.resume);
+    }
     const ex = explain(st, s.f, b);
     if (ui.msgT.textContent !== ex.titre) {
       ui.msgT.textContent = ex.titre;
@@ -396,11 +455,34 @@ export function startApp(): void {
       css = readPalette(probe);
       cssT = 1;
     }
+    if (prefs.conseil) {
+      const cible = advise(st, b, crew, { tws: tws * KN }).positions;
+      const k = Math.min(1, el * 6); // lissage : le fantôme glisse au lieu de sauter
+      ghosts =
+        ghosts && ghosts.length === cible.length
+          ? ghosts.map((g, i) => ({ x: g.x + (cible[i]!.x - g.x) * k, y: g.y + (cible[i]!.y - g.y) * k }))
+          : cible;
+    }
     if (st.f) {
-      const scene: Scene = { b, st, f: st.f, crew, sel, css, buoys, idx, trail, tws, paused, clock, reduceMotion };
+      const conseil = prefs.conseil ? ghosts : null;
+      const scene: Scene = {
+        b,
+        st,
+        f: st.f,
+        crew,
+        sel,
+        css,
+        buoys,
+        idx,
+        trail,
+        tws,
+        paused,
+        clock,
+        reduceMotion,
+        conseil,
+      };
       drawSea(sea, scene);
       drawPlan(plan, scene);
-      drawInstruments(inst, scene);
       drawTend(scene);
       updateText(scene, el);
     }
@@ -408,5 +490,6 @@ export function startApp(): void {
   }
 
   reset();
+  showConseil();
   requestAnimationFrame(frame);
 }

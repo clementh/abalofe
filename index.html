@@ -37,8 +37,14 @@
     <main class="game">
       <section>
         <div class="fig sea">
-          <canvas id="sea" aria-label="Plan d'eau : le bateau vu du dessus"></canvas>
+          <canvas
+            id="sea"
+            aria-label="Plan d'eau, bateau fixe cap en haut. Glisser déplace l'équipier : vers le haut pour avancer, sur les côtés pour passer d'un bord à l'autre."
+          ></canvas>
           <div class="hud" id="hud"></div>
+          <p class="hint" id="hint">
+            Glisse sur l'eau pour déplacer l'équipier : vers le haut pour avancer, sur les côtés pour le rappel.
+          </p>
           <div class="over" id="over" hidden>
             <div class="card">
               <h2 id="overT"></h2>
@@ -51,7 +57,12 @@
           <label for="rud">Barre</label><span class="sd">◀ vers bâbord</span>
           <input type="range" id="rud" min="-30" max="30" step="1" value="0" /><span class="sd">vers tribord ▶</span>
           <output id="rudO">0°</output><span class="lock" id="lock"></span>
-          <div class="push"><button id="pause">Pause</button><button id="reset">Recommencer</button></div>
+          <div class="push">
+            <button id="conseil" aria-pressed="false" title="Afficher la position conseillée (touche C)">
+              Position conseillée
+            </button>
+            <button id="pause">Pause</button><button id="reset">Recommencer</button>
+          </div>
         </div>
       </section>
       <aside class="side">
@@ -63,13 +74,13 @@
           <div class="crew" id="crewCtl"></div>
         </div>
         <div class="panel">
-          <h3>Instruments</h3>
-          <div class="fig inst"><canvas id="inst"></canvas></div>
+          <h3>Tendance de route</h3>
           <div class="tend" id="tend"></div>
         </div>
         <div class="panel msg" aria-live="polite">
           <h3 id="msgT"></h3>
           <p id="msgP"></p>
+          <p class="advice" id="adviceTxt" hidden></p>
         </div>
       </aside>
     </main>

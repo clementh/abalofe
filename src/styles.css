@@ -2,7 +2,8 @@
    IDEA: le plan d'eau d'un entraînement, avec bouées orange, et le tableau du moniteur à côté.
    PICTURE: la mer vue d'en haut avec le bateau, son sillage et le vent ; le plan du bateau où l'on déplace l'équipage.
    COLOUR and TYPE: eau turquoise de Méditerranée, voiles blanches, orange bouée ; Barlow Semi Condensed + Barlow.
-   LAYOUT: barre de réglages, plan d'eau à gauche, plan du bateau et instruments à droite, règles en bas. */
+   LAYOUT: barre de réglages ; plan d'eau à gauche (bateau fixe cap en haut, instruments incrustés, trackpad) ;
+           plan du bateau, tendance et explication à droite ; règles en bas. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#eef5f5, #06181d);
@@ -164,6 +165,9 @@ input[type='range'] {
   margin: 0 auto;
 }
 .sea {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
   min-height: 520px;
   height: calc(100vh - 230px);
   max-height: 760px;
@@ -171,7 +175,32 @@ input[type='range'] {
   overflow: hidden;
   background: var(--sea);
 }
+.sea:active {
+  cursor: grabbing;
+}
+.hint {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  background: #04262ecc;
+  color: #fff;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.hint[hidden] {
+  display: block;
+  opacity: 0;
+}
 .hud {
+  pointer-events: none;
   position: absolute;
   left: 12px;
   top: 12px;
@@ -250,6 +279,7 @@ input[type='range'] {
 .helm .push {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .lock {
@@ -283,10 +313,6 @@ input[type='range'] {
   height: 300px;
   margin-top: 6px;
   touch-action: none;
-}
-.inst {
-  height: 170px;
-  margin-top: 6px;
 }
 .crew {
   display: grid;
@@ -430,4 +456,32 @@ kbd {
   padding: 0 5px;
   font: 600 13px Barlow;
   background: var(--panel);
+}
+@media (max-width: 600px) {
+  .hud span {
+    font-size: 12px;
+    padding: 3px 8px;
+  }
+  .hud b {
+    font-size: 15px;
+  }
+  .hint {
+    font-size: 13px;
+    top: 84px;
+  }
+}
+#conseil[aria-pressed='true'] {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+}
+.msg .advice {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  color: var(--ink);
+  font-weight: 500;
+}
+.msg .advice b {
+  color: var(--acc);
 }

@@ -49,46 +49,109 @@ export function boomAngle(f: Forces): number {
   return clamp((a - 12) * 0.55, 4, 85) * DEG + f.choque * 25 * DEG;
 }
 
+/** Teinte de la toile : tranche sur la coque blanche, l'eau turquoise et les couleurs de l'équipage. */
+const VOILE = '#1d3550';
+
+export interface SailGeometry {
+  /** pied de mât, point d'écoute (bout de bôme) et creux de la voile, en px dans le repère du bateau */
+  mast: [number, number];
+  clew: [number, number];
+  belly: [number, number];
+}
+
+/**
+ * Voile vue du dessus : la bôme part sous le vent selon le réglage automatique, et le creux de la voile est poussé
+ * dans le sens où souffle le vent apparent (sous le vent au près, vers l'avant au vent arrière).
+ */
+export function sailGeometry(b: Boat, f: Forces, sc: number, flog = 0, ratio = 1): SailGeometry {
+  const mx = -mastX(b) * sc;
+  const lee = -f.sgn;
+  const beta = boomAngle(f) * ratio + flog;
+  const len = (b.type === 'cata' ? 0.5 : 0.48) * b.L * sc;
+  const clew: [number, number] = [lee * Math.sin(beta) * len, mx + Math.cos(beta) * len];
+  // direction vers laquelle souffle le vent apparent, dans le repère écran du bateau (x tribord, y arrière)
+  const versX = -Math.sin(f.awa);
+  const versY = Math.cos(f.awa);
+  const dx = clew[0];
+  const dy = clew[1] - mx;
+  let nx = -dy / len;
+  let ny = dx / len;
+  if (nx * versX + ny * versY < 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const creux = flog ? 0.04 : 0.18;
+  return { mast: [0, mx], clew, belly: [dx / 2 + nx * len * creux * 2, mx + dy / 2 + ny * len * creux * 2] };
+}
+
+function sailShape(ctx: CanvasRenderingContext2D, g: SailGeometry): void {
+  ctx.beginPath();
+  ctx.moveTo(g.mast[0], g.mast[1]);
+  ctx.quadraticCurveTo(g.belly[0], g.belly[1], g.clew[0], g.clew[1]);
+  ctx.closePath();
+}
+
+/**
+ * Voile pleine, lisible sur l'eau comme sur la coque blanche : toile foncée à liseré clair, ombre portée.
+ */
 export function drawSail(
   ctx: CanvasRenderingContext2D,
   b: Boat,
   f: Forces,
   sc: number,
   t: number,
-  col = '#fbfaf5',
+  ombre = false,
 ): void {
-  const mx = -mastX(b) * sc;
-  const lee = -f.sgn;
-  const beta = boomAngle(f);
-  const len = (b.type === 'cata' ? 0.5 : 0.48) * b.L * sc;
   const flog = Math.abs(f.awa) < 22 * DEG ? Math.sin(t * 18) * 0.25 : 0;
-  const ex = lee * Math.sin(beta + flog) * len;
-  const ey = mx + Math.cos(beta + flog) * len;
-  const belly = lee * len * 0.16;
-  ctx.strokeStyle = col;
-  ctx.lineWidth = Math.max(1.5, sc * 0.06);
+  const voiles: { g: SailGeometry; bome: boolean }[] = [{ g: sailGeometry(b, f, sc, flog), bome: true }];
   if (b.foc) {
-    const jy = -b.L * 0.47 * sc;
-    const jl = 0.3 * b.L * sc;
-    const jb = beta * 0.75;
-    ctx.beginPath();
-    ctx.moveTo(0, jy);
-    ctx.quadraticCurveTo(
-      lee * jl * 0.35 + belly * 0.4,
-      jy + jl * 0.55,
-      lee * Math.sin(jb) * jl,
-      jy + Math.cos(jb) * jl,
-    );
-    ctx.stroke();
+    // foc : amuré à l'étrave, longueur 0,3 L, un peu plus bordé que la grand-voile
+    const g = sailGeometry(b, f, sc, flog, 0.75);
+    const tack: [number, number] = [0, -b.L * 0.47 * sc];
+    const k = 0.62;
+    const shift = (p: [number, number]): [number, number] => [
+      tack[0] + (p[0] - g.mast[0]) * k,
+      tack[1] + (p[1] - g.mast[1]) * k,
+    ];
+    voiles.push({ g: { mast: tack, clew: shift(g.clew), belly: shift(g.belly) }, bome: false });
   }
+  const lw = Math.max(1.2, sc * 0.035);
+  if (ombre) {
+    ctx.save();
+    ctx.translate(4, 5);
+    ctx.fillStyle = '#00000030';
+    for (const v of voiles) {
+      sailShape(ctx, v.g);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  for (const v of voiles) {
+    sailShape(ctx, v.g);
+    ctx.fillStyle = VOILE;
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = lw;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    if (v.bome) {
+      ctx.strokeStyle = VOILE;
+      ctx.lineWidth = lw * 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(v.g.mast[0], v.g.mast[1]);
+      ctx.lineTo(v.g.clew[0], v.g.clew[1]);
+      ctx.stroke();
+    }
+  }
+  const main = voiles[0]!.g;
+  ctx.fillStyle = VOILE;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = lw;
   ctx.beginPath();
-  ctx.moveTo(0, mx);
-  ctx.quadraticCurveTo(ex / 2 + belly * Math.cos(beta), (mx + ey) / 2 + Math.abs(belly) * Math.sin(beta) * 0.3, ex, ey);
-  ctx.stroke();
-  ctx.fillStyle = '#123';
-  ctx.beginPath();
-  ctx.arc(0, mx, Math.max(2, sc * 0.07), 0, 7);
+  ctx.arc(main.mast[0], main.mast[1], Math.max(3, sc * 0.09), 0, 7);
   ctx.fill();
+  ctx.stroke();
 }
 
 export function crewRadius(sc: number): number {
@@ -116,4 +179,40 @@ export function drawCrew(ctx: CanvasRenderingContext2D, b: Boat, crew: readonly 
     ctx.fill();
     ctx.stroke();
   });
+}
+
+/** Position conseillée : cercle pointillé à la couleur de l'équipier, relié à sa position actuelle. */
+export function drawGhosts(
+  ctx: CanvasRenderingContext2D,
+  crew: readonly CrewMember[],
+  ghosts: readonly { x: number; y: number }[],
+  sc: number,
+  trait = '#ffffff',
+): void {
+  const r = crewRadius(sc);
+  ctx.save();
+  ghosts.forEach((g, i) => {
+    const c = crew[i];
+    if (!c) return;
+    const gx = g.y * sc;
+    const gy = -g.x * sc;
+    const loin = Math.hypot(gx - c.y * sc, gy + c.x * sc) > r * 1.5;
+    ctx.setLineDash([4, 4]);
+    if (loin) {
+      ctx.strokeStyle = trait;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(c.y * sc, -c.x * sc);
+      ctx.lineTo(gx, gy);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = crewColor(i);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(gx, gy, r + 2, 0, 7);
+    ctx.stroke();
+  });
+  ctx.restore();
 }

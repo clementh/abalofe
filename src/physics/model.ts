@@ -96,7 +96,7 @@ export interface Env {
 
 // Coefficients de voile (réglage automatique) selon |AWA| en degrés.
 const AWA_T = [0, 15, 25, 35, 45, 60, 90, 120, 150, 180];
-const DRV_T = [-0.3, -0.2, 0.2, 0.55, 0.75, 0.85, 1.0, 1.05, 1.1, 1.1];
+const DRV_T = [-0.3, -0.2, 0.2, 0.55, 0.75, 0.85, 1.0, 1.05, 1.2, 1.25];
 const SIDE_T = [0, 0.3, 0.9, 1.2, 1.15, 0.95, 0.6, 0.35, 0.15, 0];
 
 export const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
@@ -140,7 +140,7 @@ export function prepare(id: BoatId): Boat {
   const aws = Math.hypot(v, tws);
   const awa = Math.atan2(v, tws) - Math.PI / 2;
   const fd = 0.5 * RHO_AIR * spec.voile * aws * aws * interp(AWA_T, DRV_T, Math.abs(awa) / DEG);
-  const kLin = 5;
+  const kLin = 2;
   return { ...spec, id, equipage, xNeutre, lim: limits(spec), kLin, kH: (fd - kLin * v) / (v * v) };
 }
 
@@ -210,14 +210,18 @@ export function forces(st: State, b: Boat, crew: readonly CrewMember[], env: Env
   const nGite = -b.kGite * st.phi;
   const cSn = (cS / 1.2) * (1 - choque) * clamp(aws / 5, 0, 1.3);
   const nAssiette = sgn * b.kAssiette * cSn * (0.04 + (3 * xr) / b.L);
-  const nVentDebout = a < 40 ? -sgn * 0.25 * (1 - a / 40) * clamp(tws / 5, 0, 1.5) : 0;
+  // face au vent et presque arrêté, l'avant finit par abattre ; sans effet dès que le bateau avance
+  const arret = clamp(1 - st.v / 1.0, 0, 1);
+  const nVentDebout = a < 40 ? -sgn * 0.25 * (1 - a / 40) * clamp(tws / 5, 0, 1.5) * arret : 0;
 
   // Résistance à l'avancement
   const xo = xOpt(b, tws, a);
   const trimF = 1 + 0.3 * ((xr - xo) / (0.1 * b.L)) ** 2;
   const s2 = Math.sin(st.phi) ** 2;
   const heelF = b.type === 'cata' ? 1 - 0.12 * clamp((Math.abs(st.phi) / DEG - 0.5) / 4, 0, 1) + 2 * s2 : 1 + 3 * s2;
-  const R = b.kH * st.v * st.v * trimF * heelF * (1 + 0.8 * delta * delta) + b.kLin * st.v;
+  // sous la vitesse de référence, la traînée de vague chute vite : moitié frottement (∝ v²), moitié vague (∝ v⁶)
+  const regime = 0.5 + 0.5 * Math.min(1, st.v / (b.vRefKn * KN)) ** 4;
+  const R = b.kH * st.v * st.v * regime * trimF * heelF * (1 + 0.8 * delta * delta) + b.kLin * st.v;
 
   // Risque d'enfournement (catamarans au portant, évalué sur le vent réel)
   let risque = 0;

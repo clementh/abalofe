@@ -1,46 +1,59 @@
-// Vue du plan d'eau : la caméra suit le bateau, le vent vient du haut (nord).
+// Vue principale : le bateau reste fixe, cap en haut ; le plan d'eau, les bouées et le vent tournent autour de lui.
+// Les instruments sont incrustés en bas (vue arrière à gauche, vue de côté à droite).
 import { KN } from '../physics/model';
+import { drawBackView, drawSideView } from './instruments';
 import type { Scene, Surface } from './scene';
 import { BUOY_COL } from './scene';
-import { drawCrew, drawSail, hullPath, trampoline } from './shapes';
+import { crewRadius, drawCrew, drawGhosts, drawSail, hullPath, trampoline } from './shapes';
+import { instrumentRects, worldToView } from './view';
 
 const FONT = 'Barlow, sans-serif';
 const TITLE_FONT = '"Barlow Semi Condensed", sans-serif';
 
-// Traits de vent : positions monde, repliées autour de la caméra.
-const parts = Array.from({ length: 140 }, () => ({ x: Math.random() * 400, y: Math.random() * 400 }));
+// Traits de vent : positions monde, repliées autour du bateau.
+const parts = Array.from({ length: 160 }, () => ({ x: Math.random() * 400, y: Math.random() * 400 }));
 const mod = (a: number, n: number): number => ((a % n) + n) % n;
 
-/** Échelle du plan d'eau (px/m) : le champ couvre environ 13 longueurs de bateau. */
-export const seaScale = (W: number, H: number, L: number): number => Math.min(W, H) / (L * 13);
+/**
+ * Échelle (px/m) : le champ couvre environ 10,8 longueurs de bateau sur le petit côté,
+ * avec un bateau d'au moins 56 px de long pour rester lisible sur téléphone.
+ */
+export const seaScale = (W: number, H: number, L: number): number =>
+  Math.max((Math.min(W, H) / (L * 13)) * 1.2, 56 / L);
+
+/** Position écran du bateau : centré, un peu au-dessus du milieu pour voir plus loin devant. */
+export const boatAnchor = (W: number, H: number): [number, number] => [W / 2, H * 0.45];
 
 export function drawSea(S: Surface, s: Scene): void {
   const { ctx, W, H } = S;
   if (!W) return;
   const { b, st, f } = s;
   const sc = seaScale(W, H, b.L);
+  const [cx, cy] = boatAnchor(W, H);
+  const toS = (x: number, y: number): [number, number] => {
+    const [vx, vy] = worldToView(x - st.x, y - st.y, st.psi, sc);
+    return [cx + vx, cy + vy];
+  };
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, s.css.sea);
   g.addColorStop(1, s.css.sea2);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  const toS = (x: number, y: number): [number, number] => [W / 2 + (x - st.x) * sc, H / 2 - (y - st.y) * sc];
 
-  // vent
-  const spanX = W / sc;
-  const spanY = H / sc + 4;
-  const drift = s.tws * KN * 0.5;
+  // vent (souffle vers le sud dans le monde)
+  const span = Math.hypot(W, H) / sc + 4;
+  const len = (8 + s.tws * 0.8) / sc;
   ctx.strokeStyle = '#ffffff40';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   for (const p of parts) {
-    if (!s.paused) p.y -= drift / 60;
-    const rx = mod(p.x - st.x + spanX / 2, spanX) - spanX / 2;
-    const ry = mod(p.y - st.y + spanY / 2, spanY) - spanY / 2;
-    const sx = W / 2 + rx * sc;
-    const sy = H / 2 - ry * sc;
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(sx, sy + 8 + s.tws * 0.8);
+    if (!s.paused) p.y -= (s.tws * KN * 0.5) / 60;
+    const wx = st.x + mod(p.x - st.x + span / 2, span) - span / 2;
+    const wy = st.y + mod(p.y - st.y + span / 2, span) - span / 2;
+    const [ax, ay] = toS(wx, wy);
+    const [bx, by] = toS(wx, wy - len);
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
   }
   ctx.stroke();
 
@@ -50,25 +63,24 @@ export function drawSea(S: Surface, s: Scene): void {
     ctx.lineWidth = 2;
     ctx.beginPath();
     s.trail.forEach(([x, y], i) => {
-      const [sx, sy] = toS(x, y);
-      if (i) ctx.lineTo(sx, sy);
-      else ctx.moveTo(sx, sy);
+      const [px, py] = toS(x, y);
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
     });
-    const [bx, by] = toS(st.x, st.y);
-    ctx.lineTo(bx, by);
+    ctx.lineTo(cx, cy);
     ctx.stroke();
   }
 
   // bouées
   s.buoys.forEach((bu, i) => {
-    const [sx, sy] = toS(bu.x, bu.y);
+    const [bx, by] = toS(bu.x, bu.y);
     const r = Math.max(7, 0.3 * b.L * sc);
     if (i === s.idx) {
       ctx.strokeStyle = '#ffffffaa';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
-      ctx.arc(sx, sy, bu.r * sc, 0, 7);
+      ctx.arc(bx, by, bu.r * sc, 0, 7);
       ctx.stroke();
       ctx.setLineDash([]);
       if (!s.reduceMotion) {
@@ -76,7 +88,7 @@ export function drawSea(S: Surface, s: Scene): void {
         ctx.strokeStyle = `rgba(255,106,31,${1 - k})`;
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(sx, sy, r + k * 18, 0, 7);
+        ctx.arc(bx, by, r + k * 18, 0, 7);
         ctx.stroke();
       }
     }
@@ -84,30 +96,68 @@ export function drawSea(S: Surface, s: Scene): void {
     ctx.strokeStyle = '#7a2c06';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(sx, sy, r, 0, 7);
+    ctx.arc(bx, by, r, 0, 7);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#fff';
     ctx.font = `700 ${Math.round(r * 1.1)}px ${TITLE_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(i + 1), sx, sy + 1);
+    ctx.fillText(String(i + 1), bx, by + 1);
   });
 
-  // flèche vers la bouée suivante si elle est hors champ (sous la barre d'infos)
+  // bateau, fixe et cap en haut
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#00000030';
+  ctx.save();
+  ctx.translate(3, 4);
+  hullPath(ctx, b, sc);
+  ctx.fill();
+  ctx.restore();
+  hullPath(ctx, b, sc);
+  ctx.fillStyle = '#f7f9fa';
+  ctx.fill();
+  ctx.strokeStyle = '#0b2a33';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#cfdde1'; // trampoline clair : la voile foncée reste lisible au-dessus
+  trampoline(ctx, b, sc);
+  drawCrew(ctx, b, s.crew, sc);
+  // vue du dessus, la bôme passe au-dessus des têtes : la voile se dessine après l'équipage
+  drawSail(ctx, b, f, sc, s.clock, true);
+  if (s.conseil) drawGhosts(ctx, s.crew, s.conseil, sc);
+  const selected = s.crew[s.sel];
+  if (selected && s.crew.length > 1) {
+    ctx.strokeStyle = BUOY_COL;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(selected.y * sc, -selected.x * sc, crewRadius(sc) + 4, 0, 7);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // instruments incrustés
+  const rects = instrumentRects(W, H);
+  drawBackView(ctx, rects.arriere, s);
+  drawSideView(ctx, rects.cote, s);
+
+  // flèche vers la bouée suivante si elle est hors champ (évite la barre d'infos et les instruments)
   const nb = s.buoys[s.idx];
   if (nb) {
-    const [sx, sy] = toS(nb.x, nb.y);
-    if (sx < 0 || sy < 0 || sx > W || sy > H) {
-      const ang = Math.atan2(sy - H / 2, sx - W / 2);
+    const [bx, by] = toS(nb.x, nb.y);
+    const top = W < 600 ? 110 : 74; // sous la barre d'infos
+    const bottom = rects.arriere.y - 18;
+    if (bx < 20 || by < top || bx > W - 20 || by > bottom) {
+      const ang = Math.atan2(by - cy, bx - cx);
       const c = Math.cos(ang);
       const sn = Math.sin(ang);
-      const hx = W / 2 - 34;
-      const hyTop = H / 2 - 90;
-      const hyBot = H / 2 - 34;
-      const k = Math.min(Math.abs(c) > 1e-6 ? hx / Math.abs(c) : 1e9, sn < 0 ? hyTop / -sn : sn > 0 ? hyBot / sn : 1e9);
-      const ax = W / 2 + c * k;
-      const ay = H / 2 + sn * k;
+      const k = Math.min(
+        Math.abs(c) > 1e-6 ? (W / 2 - 34) / Math.abs(c) : 1e9,
+        sn < 0 ? (cy - top) / -sn : sn > 0 ? (bottom - cy) / sn : 1e9,
+      );
+      const ax = cx + c * k;
+      const ay = cy + sn * k;
       ctx.save();
       ctx.translate(ax, ay);
       ctx.rotate(ang);
@@ -123,55 +173,36 @@ export function drawSea(S: Surface, s: Scene): void {
       ctx.font = `600 13px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText(Math.round(Math.hypot(nb.x - st.x, nb.y - st.y)) + ' m', ax - c * 26, ay - sn * 26);
+      ctx.fillText(`${Math.round(Math.hypot(nb.x - st.x, nb.y - st.y))} m`, ax - c * 26, ay - sn * 26);
     }
   }
 
-  // bateau
-  ctx.save();
-  ctx.translate(W / 2, H / 2);
-  ctx.rotate(st.psi);
-  ctx.fillStyle = '#00000030';
-  ctx.save();
-  ctx.translate(3, 4);
-  hullPath(ctx, b, sc);
-  ctx.fill();
-  ctx.restore();
-  hullPath(ctx, b, sc);
-  ctx.fillStyle = '#f7f9fa';
-  ctx.fill();
-  ctx.strokeStyle = '#0b2a33';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.fillStyle = '#0b2a3355';
-  trampoline(ctx, b, sc);
-  drawSail(ctx, b, f, sc, s.clock);
-  drawCrew(ctx, b, s.crew, sc);
-  ctx.restore();
-
-  // rose du vent
+  // rose du vent : la flèche montre d'où vient le vent par rapport au bateau
   ctx.save();
   ctx.translate(W - 46, 46);
   ctx.fillStyle = '#04262ecc';
   ctx.beginPath();
   ctx.arc(0, 0, 36, 0, 7);
   ctx.fill();
-  ctx.strokeStyle = '#fff';
   ctx.fillStyle = '#fff';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, -22);
-  ctx.lineTo(0, 12);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(0, 22);
-  ctx.lineTo(-8, 8);
-  ctx.lineTo(8, 8);
-  ctx.closePath();
-  ctx.fill();
   ctx.font = `600 12px ${FONT}`;
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillText('vent', 0, -26);
+  ctx.textBaseline = 'middle';
+  ctx.fillText('vent', 0, 0);
+  ctx.rotate(-st.psi);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, -30);
+  ctx.lineTo(0, -12);
+  ctx.moveTo(0, 12);
+  ctx.lineTo(0, 22);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, 30);
+  ctx.lineTo(-7, 18);
+  ctx.lineTo(7, 18);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
