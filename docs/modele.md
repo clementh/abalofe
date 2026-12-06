@@ -46,12 +46,18 @@ réponse de 0,35 s.
 - `n_gîte = −kGite φ` → **gîte sous le vent = lofe, gîte au vent = abat** ;
 - `n_assiette = sgn · kAssiette · Cs (0,04 + 3 xr/L)` → **poids devant = lofe, poids derrière = abat**
   (`xr` : déplacement du centre de gravité par rapport à la position neutre ; 0,04 donne un léger ardent naturel) ;
-- `n_vent_debout` : face au vent, l'avant finit par abattre d'un côté.
+- `n_vent_debout` : face au vent **et presque arrêté** (v < 1 m/s), l'avant finit par abattre d'un côté. Il s'annule
+  dès que le bateau avance : au près établi, un dériveur à plat reste légèrement ardent (test `feva-ilca.test.ts`).
 
 ## Vitesse
 
-`m · 1,1 · v̇ = F_propulsion − R`, avec `R = kH v² · trimF · heelF · (1 + 0,8 δ²) + kLin v`.
+`m · 1,1 · v̇ = F_propulsion − R`, avec `R = kH v² · régime · trimF · heelF · (1 + 0,8 δ²) + kLin v` (kLin = 2).
 
+- `régime = 0,5 + 0,5 · min(1, v/vRef)⁴` : sous la vitesse de référence, la moitié « vague » de la traînée chute
+  très vite (∝ v⁶), seule reste la traînée de frottement (∝ v²). Sans ce terme, le portant et le petit temps étaient
+  trop lents (ILCA à 36 % du vent au vent arrière par 10 nœuds, contre 40 à 48 % en réalité) ;
+
+- coefficients de propulsion au portant : 1,2 à 150°, 1,25 à 180° (traînée d'une voile choquée en grand) ;
 - `kH` est **étalonné** pour que chaque bateau atteigne `vRefKn` au travers par 10 nœuds, à plat, assiette neutre ;
 - `trimF` pénalise l'écart à l'assiette optimale : poids devant par petit temps, derrière dans la brise au portant ;
 - `heelF` pénalise la gîte (un catamaran gagne un peu quand une coque vole juste) ;
