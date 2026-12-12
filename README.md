@@ -15,7 +15,19 @@ Hobie Cat 16.
 
 Trois défis : slalom au travers sans safran, tenir le près sans safran, parcours avec barre pénalisée.
 
-## Version hors ligne
+## Installer sur l'écran d'accueil (hors ligne)
+
+Le site est une application installable (PWA) :
+
+- **iPad, iPhone** : ouvrir https://clementh.github.io/abalofe/ dans Safari, touche **Partager** → « Sur l'écran
+  d'accueil » ;
+- **Android** : dans Chrome, menu ⋮ → « Installer l'application » ;
+- **ordinateur** : icône d'installation dans la barre d'adresse de Chrome ou Edge.
+
+Ouvrir l'appli installée une première fois avec du réseau : tout le jeu est alors mis en cache et il fonctionne
+ensuite en mode avion. Une nouvelle version se télécharge en arrière-plan et s'applique à l'ouverture suivante.
+
+## Version hors ligne en un seul fichier
 
 `abalofe.html` contient tout le jeu (code, styles, polices) dans un seul fichier de 200 Ko : il s'ouvre dans
 n'importe quel navigateur sans connexion, depuis le disque, une clé USB ou une pièce jointe. On le récupère :
