@@ -1,98 +1,139 @@
 {
   "optimist": {
-    "nom": "Optimist",
-    "type": "deriveur",
+    "name": "Optimist",
+    "type": "dinghy",
     "L": 2.31,
     "B": 1.13,
-    "masse": 35,
-    "voile": 3.3,
+    "hullMass": 35,
+    "sailArea": 3.3,
     "hCE": 1.6,
     "GM": 0.3,
-    "rappel": 0.45,
+    "hiking": 0.45,
     "trapeze": 0,
-    "foc": false,
-    "kGite": 1.1,
-    "kAssiette": 1.2,
+    "jib": false,
+    "kHeel": 1.1,
+    "kTrim": 1.2,
     "vRefKn": 4.2,
-    "cap": 55,
-    "equipage": [{ "nom": "Barreur", "masse": 45, "x": -0.25, "y": 0 }]
+    "capsizeAngle": 55,
+    "crew": [
+      {
+        "name": "Barreur",
+        "mass": 45,
+        "x": -0.25,
+        "y": 0
+      }
+    ]
   },
   "feva": {
-    "nom": "RS Feva",
-    "type": "deriveur",
+    "name": "RS Feva",
+    "type": "dinghy",
     "L": 3.64,
     "B": 1.42,
-    "masse": 63,
-    "voile": 7.3,
+    "hullMass": 63,
+    "sailArea": 7.3,
     "hCE": 2.2,
     "GM": 0.3,
-    "rappel": 0.45,
+    "hiking": 0.45,
     "trapeze": 0,
-    "foc": true,
-    "kGite": 1.0,
-    "kAssiette": 1.0,
+    "jib": true,
+    "kHeel": 1.0,
+    "kTrim": 1.0,
     "vRefKn": 5.3,
-    "cap": 58,
-    "equipage": [
-      { "nom": "Barreur", "masse": 50, "x": -0.95, "y": 0 },
-      { "nom": "Équipier", "masse": 45, "x": -0.2, "y": 0 }
+    "capsizeAngle": 58,
+    "crew": [
+      {
+        "name": "Barreur",
+        "mass": 50,
+        "x": -0.95,
+        "y": 0
+      },
+      {
+        "name": "Équipier",
+        "mass": 45,
+        "x": -0.2,
+        "y": 0
+      }
     ]
   },
   "ilca": {
-    "nom": "ILCA / Laser",
-    "type": "deriveur",
+    "name": "ILCA / Laser",
+    "type": "dinghy",
     "L": 4.23,
     "B": 1.37,
-    "masse": 59,
-    "voile": 7.06,
+    "hullMass": 59,
+    "sailArea": 7.06,
     "hCE": 2.5,
     "GM": 0.26,
-    "rappel": 0.5,
+    "hiking": 0.5,
     "trapeze": 0,
-    "foc": false,
-    "kGite": 1.0,
-    "kAssiette": 1.0,
+    "jib": false,
+    "kHeel": 1.0,
+    "kTrim": 1.0,
     "vRefKn": 5.8,
-    "cap": 58,
-    "equipage": [{ "nom": "Barreur", "masse": 78, "x": -0.7, "y": 0 }]
+    "capsizeAngle": 58,
+    "crew": [
+      {
+        "name": "Barreur",
+        "mass": 78,
+        "x": -0.7,
+        "y": 0
+      }
+    ]
   },
   "hobie14": {
-    "nom": "Hobie Cat 14",
-    "type": "cata",
+    "name": "Hobie Cat 14",
+    "type": "catamaran",
     "L": 4.27,
     "B": 2.31,
-    "masse": 109,
-    "voile": 10.2,
+    "hullMass": 109,
+    "sailArea": 10.2,
     "hCE": 2.8,
     "hCG": 0.55,
-    "rappel": 0.3,
+    "hiking": 0.3,
     "trapeze": 1.0,
-    "foc": false,
-    "kGite": 0.5,
-    "kAssiette": 0.8,
+    "jib": false,
+    "kHeel": 0.5,
+    "kTrim": 0.8,
     "vRefKn": 9.0,
-    "cap": 66,
-    "equipage": [{ "nom": "Barreur", "masse": 75, "x": -0.9, "y": 0 }]
+    "capsizeAngle": 66,
+    "crew": [
+      {
+        "name": "Barreur",
+        "mass": 75,
+        "x": -0.9,
+        "y": 0
+      }
+    ]
   },
   "hobie16": {
-    "nom": "Hobie Cat 16",
-    "type": "cata",
+    "name": "Hobie Cat 16",
+    "type": "catamaran",
     "L": 5.04,
     "B": 2.41,
-    "masse": 145,
-    "voile": 21.8,
+    "hullMass": 145,
+    "sailArea": 21.8,
     "hCE": 3.3,
     "hCG": 0.6,
-    "rappel": 0.3,
+    "hiking": 0.3,
     "trapeze": 1.0,
-    "foc": true,
-    "kGite": 0.5,
-    "kAssiette": 0.8,
+    "jib": true,
+    "kHeel": 0.5,
+    "kTrim": 0.8,
     "vRefKn": 10.5,
-    "cap": 66,
-    "equipage": [
-      { "nom": "Barreur", "masse": 75, "x": -1.2, "y": 0 },
-      { "nom": "Équipier", "masse": 65, "x": -0.4, "y": 0 }
+    "capsizeAngle": 66,
+    "crew": [
+      {
+        "name": "Barreur",
+        "mass": 75,
+        "x": -1.2,
+        "y": 0
+      },
+      {
+        "name": "Équipier",
+        "mass": 65,
+        "x": -0.4,
+        "y": 0
+      }
     ]
   }
 }

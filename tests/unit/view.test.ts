@@ -5,8 +5,8 @@ import { worldToView } from '../../src/render/view';
 
 describe('repère cap en haut', () => {
   it('un point droit devant apparaît au-dessus du bateau, quel que soit le cap', () => {
-    for (const cap of [0, 45, 90, -135, 180]) {
-      const psi = cap * DEG;
+    for (const heading of [0, 45, 90, -135, 180]) {
+      const psi = heading * DEG;
       const [vx, vy] = worldToView(10 * Math.sin(psi), 10 * Math.cos(psi), psi, 1);
       expect(vx).toBeCloseTo(0, 9);
       expect(vy).toBeCloseTo(-10, 9);

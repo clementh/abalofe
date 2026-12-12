@@ -1,8 +1,8 @@
 // Contrôleur de l'application : état du jeu, commandes (souris, tactile, clavier) et boucle d'animation.
 import { BOAT_IDS, BOATS, type BoatId, type CrewMember } from '../boats/boats';
 import { advise } from '../game/advice';
-import { explain, explainCapsize } from '../game/explain';
-import { makeBuoys, MODE_IDS, MODES, PENALITE_BARRE, score, type Buoy, type ModeId } from '../game/modes';
+import { capsizeTitle, explain, explainCapsize } from '../game/explain';
+import { makeBuoys, MODE_IDS, MODES, HELM_PENALTY, score, type Buoy, type ModeId } from '../game/modes';
 import { clamp, DEG, KN, newState, prepare, step, type Boat, type State } from '../physics/model';
 import { drawPlan, planGeom, planToBoat } from '../render/plan';
 import { readPalette, setupSurface, crewColor, type Palette, type Scene } from '../render/scene';
@@ -11,10 +11,10 @@ import { loadBest, loadPrefs, saveBest, savePrefs } from './storage';
 import { moveCrew, trackpadGain } from './trackpad';
 
 const DT = 1 / 60;
-const TEND = [
-  ['Barre', 'nBarre'],
-  ['Gîte', 'nGite'],
-  ['Assiette', 'nAssiette'],
+const TENDENCY_ROWS = [
+  ['Barre', 'nHelm'],
+  ['Gîte', 'nHeel'],
+  ['Assiette', 'nTrim'],
   ['Total', null],
 ] as const;
 
@@ -59,8 +59,8 @@ export function startApp(): void {
     plan: el<HTMLCanvasElement>('plan'),
     sea: el<HTMLCanvasElement>('sea'),
     hint: el('hint'),
-    conseil: el<HTMLButtonElement>('conseil'),
-    vecteurs: el<HTMLButtonElement>('vecteurs'),
+    advice: el<HTMLButtonElement>('advice-toggle'),
+    forcesToggle: el<HTMLButtonElement>('forces-toggle'),
     adviceTxt: el('adviceTxt'),
   };
   const sea = setupSurface(ui.sea);
@@ -72,7 +72,7 @@ export function startApp(): void {
 
   // ---------- état ----------
   let boatId: BoatId = 'optimist';
-  let modeId: ModeId = 'libre';
+  let modeId: ModeId = 'free';
   let tws = 10;
   let b: Boat = prepare(boatId);
   let st: State = newState();
@@ -95,7 +95,7 @@ export function startApp(): void {
   // ---------- contrôles ----------
   ui.boats.replaceChildren(
     ...BOAT_IDS.map((id) =>
-      h('button', { role: 'radio', 'data-id': id, 'aria-checked': String(id === boatId) }, BOATS[id].nom),
+      h('button', { role: 'radio', 'data-id': id, 'aria-checked': String(id === boatId) }, BOATS[id].name),
     ),
   );
   ui.boats.addEventListener('click', (e) => {
@@ -105,7 +105,7 @@ export function startApp(): void {
     for (const x of ui.boats.children) x.setAttribute('aria-checked', String(x === btn));
     reset();
   });
-  ui.mode.replaceChildren(...MODE_IDS.map((id) => h('option', { value: id }, MODES[id].nom)));
+  ui.mode.replaceChildren(...MODE_IDS.map((id) => h('option', { value: id }, MODES[id].name)));
   ui.mode.addEventListener('change', () => {
     modeId = ui.mode.value as ModeId;
     setWind(MODES[modeId].tws);
@@ -116,22 +116,22 @@ export function startApp(): void {
   ui.pause.addEventListener('click', togglePause);
   ui.reset.addEventListener('click', reset);
   ui.overB.addEventListener('click', reset);
-  ui.conseil.addEventListener('click', toggleConseil);
-  ui.vecteurs.addEventListener('click', toggleVecteurs);
-  function toggleVecteurs(): void {
-    prefs.vecteurs = !prefs.vecteurs;
+  ui.advice.addEventListener('click', toggleAdvice);
+  ui.forcesToggle.addEventListener('click', toggleForceVectors);
+  function toggleForceVectors(): void {
+    prefs.forceVectors = !prefs.forceVectors;
     savePrefs(prefs);
-    ui.vecteurs.setAttribute('aria-pressed', String(prefs.vecteurs));
+    ui.forcesToggle.setAttribute('aria-pressed', String(prefs.forceVectors));
   }
-  function toggleConseil(): void {
-    prefs.conseil = !prefs.conseil;
+  function toggleAdvice(): void {
+    prefs.advice = !prefs.advice;
     savePrefs(prefs);
-    showConseil();
+    showAdvice();
   }
-  function showConseil(): void {
-    ui.conseil.setAttribute('aria-pressed', String(prefs.conseil));
-    ui.adviceTxt.hidden = !prefs.conseil;
-    if (!prefs.conseil) ghosts = null;
+  function showAdvice(): void {
+    ui.advice.setAttribute('aria-pressed', String(prefs.advice));
+    ui.adviceTxt.hidden = !prefs.advice;
+    if (!prefs.advice) ghosts = null;
     msgT = 0;
   }
 
@@ -161,17 +161,17 @@ export function startApp(): void {
       return h(
         'div',
         { class: 'row' },
-        h('button', { 'data-i': String(i), 'aria-pressed': String(i === sel) }, dot, c.nom),
+        h('button', { 'data-i': String(i), 'aria-pressed': String(i === sel) }, dot, c.name),
         h('input', {
           type: 'range',
           min: '25',
           max: '100',
           step: '1',
-          value: String(c.masse),
+          value: String(c.mass),
           'data-m': String(i),
-          'aria-label': `Masse ${c.nom}`,
+          'aria-label': `Masse ${c.name}`,
         }),
-        h('output', {}, `${c.masse} kg`),
+        h('output', {}, `${c.mass} kg`),
       );
     });
     ui.crewCtl.replaceChildren(
@@ -184,7 +184,7 @@ export function startApp(): void {
     if (!btn) return;
     if (btn.id === 'center') {
       crew.forEach((c, i) => {
-        c.x = b.equipage[i]?.x ?? 0;
+        c.x = b.crew[i]?.x ?? 0;
         c.y = 0;
       });
       return;
@@ -197,15 +197,15 @@ export function startApp(): void {
     const i = Number(input.dataset.m);
     const c = crew[i];
     if (!c) return;
-    c.masse = Number(input.value);
-    masses.set(boatId + i, c.masse);
+    c.mass = Number(input.value);
+    masses.set(boatId + i, c.mass);
     const out = input.nextElementSibling;
-    if (out) out.textContent = `${c.masse} kg`;
+    if (out) out.textContent = `${c.mass} kg`;
   });
 
   function reset(): void {
     b = prepare(boatId);
-    crew = b.equipage.map((c, i) => ({ ...c, masse: masses.get(boatId + i) ?? c.masse }));
+    crew = b.crew.map((c, i) => ({ ...c, mass: masses.get(boatId + i) ?? c.mass }));
     sel = Math.min(sel, crew.length - 1);
     const m = MODES[modeId];
     st = newState(m.psi);
@@ -217,11 +217,11 @@ export function startApp(): void {
     rudUse = 0;
     done = false;
     setRudder(0);
-    const locked = m.barre === 'bloquee';
+    const locked = m.helm === 'locked';
     ui.rud.disabled = locked;
     ui.lock.textContent = locked
       ? 'Safran bloqué : barre au poids !'
-      : m.barre === 'penalisee'
+      : m.helm === 'penalised'
         ? 'Chaque degré de barre coûte du temps'
         : '';
     ui.over.hidden = true;
@@ -243,8 +243,8 @@ export function startApp(): void {
     }
     if (k === 'arrowleft' || k === 'arrowright' || k === 'arrowdown') e.preventDefault();
     if (k === 'p') togglePause();
-    if (k === 'c') toggleConseil();
-    if (k === 'f') toggleVecteurs();
+    if (k === 'c') toggleAdvice();
+    if (k === 'f') toggleForceVectors();
     if (k === 'r') reset();
     if (k === 'arrowdown') setRudder(0);
     keys.add(k);
@@ -300,7 +300,7 @@ export function startApp(): void {
   // Un doigt (ou la souris) déplace l'équipier sélectionné ; un deuxième doigt déplace l'autre équipier.
   const pads = new Map<number, { crew: number; x: number; y: number }>();
   ui.sea.addEventListener('pointerdown', (e) => {
-    if (done || st.chavire || e.button > 0) return;
+    if (done || st.capsized || e.button > 0) return;
     const used = new Set([...pads.values()].map((p) => p.crew));
     const ci = used.has(sel) ? crew.findIndex((_, i) => !used.has(i)) : sel;
     if (ci < 0) return;
@@ -335,11 +335,11 @@ export function startApp(): void {
       clampCrew(c);
     }
     const m = MODES[modeId];
-    if (m.barre !== 'bloquee') {
+    if (m.helm !== 'locked') {
       if (keys.has('arrowleft')) setRudder(clamp(Number(ui.rud.value) - 40 * dt, -30, 30));
       if (keys.has('arrowright')) setRudder(clamp(Number(ui.rud.value) + 40 * dt, -30, 30));
     }
-    const delta = m.barre === 'bloquee' ? 0 : Number(ui.rud.value) * DEG;
+    const delta = m.helm === 'locked' ? 0 : Number(ui.rud.value) * DEG;
     step(st, b, crew, { tws: tws * KN }, delta, dt);
     rudUse += Math.abs(delta / DEG) * dt;
     trailT += dt;
@@ -353,7 +353,7 @@ export function startApp(): void {
       idx++;
       if (idx === buoys.length) finish();
     }
-    if (st.chavire && st.f) showOver(`${st.chavire} !`, explainCapsize(st, st.f));
+    if (st.capsized && st.f) showOver(`${capsizeTitle(st, b)} !`, explainCapsize(st, st.f));
   }
 
   function finish(): void {
@@ -366,13 +366,12 @@ export function startApp(): void {
       best[key] = s;
       saveBest(best);
     }
-    const pen =
-      MODES[modeId].barre === 'penalisee'
-        ? ` (dont ${(rudUse * PENALITE_BARRE).toFixed(1)} s de pénalité de barre)`
-        : '';
+    const penalty =
+      MODES[modeId].helm === 'penalised' ? ` (dont ${(rudUse * HELM_PENALTY).toFixed(1)} s de pénalité de barre)` : '';
     showOver(
       'Parcours terminé',
-      `${b.nom} : ${s.toFixed(1)} s${pen}` + (rec ? '. Nouveau record !' : `. Record : ${(prev ?? s).toFixed(1)} s.`),
+      `${b.name} : ${s.toFixed(1)} s${penalty}` +
+        (rec ? '. Nouveau record !' : `. Record : ${(prev ?? s).toFixed(1)} s.`),
     );
   }
   function showOver(t: string, p: string): void {
@@ -383,14 +382,14 @@ export function startApp(): void {
 
   // ---------- affichage ----------
   ui.tend.innerHTML =
-    TEND.map(([n]) => `<span>${n}</span><div class="bar"><i></i></div>`).join('') +
+    TENDENCY_ROWS.map(([n]) => `<span>${n}</span><div class="bar"><i></i></div>`).join('') +
     '<div class="ax"><span>◀ abat</span><span>lofe ▶</span></div>';
   const bars = [...ui.tend.querySelectorAll<HTMLElement>('.bar i')];
 
   function drawTend(s: Scene): void {
     const f = s.f;
-    TEND.forEach(([, k], i) => {
-      const n = k ? f[k] : f.nBarre + f.nGite + f.nAssiette;
+    TENDENCY_ROWS.forEach(([, k], i) => {
+      const n = k ? f[k] : f.nHelm + f.nHeel + f.nTrim;
       const w = clamp((f.sgn * n) / 0.5, -1, 1) * 50;
       const bar = bars[i];
       if (!bar) return;
@@ -411,16 +410,16 @@ export function startApp(): void {
       btn.dataset.x = c.x.toFixed(2);
       btn.dataset.y = c.y.toFixed(2);
     });
-    if (prefs.conseil) {
+    if (prefs.advice) {
       const c = advise(st, b, crew, { tws: tws * KN });
       const strong = document.createElement('b');
       strong.textContent = 'Position conseillée : ';
-      ui.adviceTxt.replaceChildren(strong, c.resume);
+      ui.adviceTxt.replaceChildren(strong, c.summary);
     }
     const ex = explain(st, s.f, b);
-    if (ui.msgT.textContent !== ex.titre) {
-      ui.msgT.textContent = ex.titre;
-      ui.msgP.textContent = ex.texte;
+    if (ui.msgT.textContent !== ex.title) {
+      ui.msgT.textContent = ex.title;
+      ui.msgP.textContent = ex.text;
     }
     const items: [string, string][] = [
       [(st.v / KN).toFixed(1), 'nd'],
@@ -429,8 +428,7 @@ export function startApp(): void {
     ];
     if (buoys.length)
       items.push([`${Math.min(idx, buoys.length)}/${buoys.length}`, 'bouées'], [`${st.t.toFixed(1)} s`, '']);
-    if (MODES[modeId].barre === 'penalisee')
-      items.push([`${(rudUse * PENALITE_BARRE).toFixed(1)} s`, 'pénalité barre']);
+    if (MODES[modeId].helm === 'penalised') items.push([`${(rudUse * HELM_PENALTY).toFixed(1)} s`, 'pénalité barre']);
     ui.hud.replaceChildren(
       ...items.map(([v, l]) => {
         const span = document.createElement('span');
@@ -451,7 +449,7 @@ export function startApp(): void {
     const el = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (!paused) clock += el;
-    if (!paused && !st.chavire && !done) {
+    if (!paused && !st.capsized && !done) {
       acc += el;
       while (acc >= DT) {
         tick(DT);
@@ -463,16 +461,16 @@ export function startApp(): void {
       css = readPalette(probe);
       cssT = 1;
     }
-    if (prefs.conseil) {
-      const cible = advise(st, b, crew, { tws: tws * KN }).positions;
+    if (prefs.advice) {
+      const target = advise(st, b, crew, { tws: tws * KN }).positions;
       const k = Math.min(1, el * 6); // lissage : le fantôme glisse au lieu de sauter
       ghosts =
-        ghosts && ghosts.length === cible.length
-          ? ghosts.map((g, i) => ({ x: g.x + (cible[i]!.x - g.x) * k, y: g.y + (cible[i]!.y - g.y) * k }))
-          : cible;
+        ghosts && ghosts.length === target.length
+          ? ghosts.map((g, i) => ({ x: g.x + (target[i]!.x - g.x) * k, y: g.y + (target[i]!.y - g.y) * k }))
+          : target;
     }
     if (st.f) {
-      const conseil = prefs.conseil ? ghosts : null;
+      const advice = prefs.advice ? ghosts : null;
       const scene: Scene = {
         b,
         st,
@@ -487,8 +485,8 @@ export function startApp(): void {
         paused,
         clock,
         reduceMotion,
-        conseil,
-        vecteurs: prefs.vecteurs,
+        advice,
+        forceVectors: prefs.forceVectors,
       };
       drawSea(sea, scene);
       drawPlan(plan, scene);
@@ -499,7 +497,7 @@ export function startApp(): void {
   }
 
   reset();
-  showConseil();
-  ui.vecteurs.setAttribute('aria-pressed', String(prefs.vecteurs));
+  showAdvice();
+  ui.forcesToggle.setAttribute('aria-pressed', String(prefs.forceVectors));
   requestAnimationFrame(frame);
 }

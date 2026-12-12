@@ -9,14 +9,14 @@ describe('faisabilité des défis sans safran', () => {
     expect(weightOnlyBot(id, 'slalom')).toMatchObject({ ok: true });
   });
   it.each(BOAT_IDS)('tenir le près : %s', (id) => {
-    expect(weightOnlyBot(id, 'pres')).toMatchObject({ ok: true });
+    expect(weightOnlyBot(id, 'upwind')).toMatchObject({ ok: true });
   });
 });
 
 describe('score', () => {
   it('la barre ne coûte du temps que dans le parcours à barre pénalisée', () => {
-    expect(score('parcours', 100, 200)).toBeCloseTo(110);
+    expect(score('course', 100, 200)).toBeCloseTo(110);
     expect(score('slalom', 100, 200)).toBe(100);
-    expect(score('libre', 100, 200)).toBe(100);
+    expect(score('free', 100, 200)).toBe(100);
   });
 });

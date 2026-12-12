@@ -1,6 +1,6 @@
 // Plan du bateau (avant en haut) : zones de rappel et de trapèze, équipage déplaçable,
 // centre vélique (CV), centre de dérive (CD), vecteurs de forces (option) et tendance de route due au poids.
-import { centres, vecteurs, type Vecteur } from '../game/vecteurs';
+import { centres, forceVectors, type ForceVector } from '../game/vectors';
 import { clamp, KN, RHO_AIR } from '../physics/model';
 import type { Boat } from '../physics/model';
 import type { Scene, Surface } from './scene';
@@ -10,7 +10,7 @@ import { crewRadius, drawCrew, drawGhosts, drawSail, hullPath, trampoline } from
 const FONT = 'Barlow, sans-serif';
 /** forces exercées par le vent (sur la voile) et par l'eau (sur la coque et les appendices) */
 export const AIR_COL = '#a855f7';
-export const EAU_COL = '#0f9d76';
+export const WATER_COL = '#0f9d76';
 
 /** Une flèche de force : longueur proportionnelle à la force, plafonnée pour rester dans le plan. */
 function arrow(
@@ -48,14 +48,14 @@ function arrow(
  * Vecteurs de forces : voile au CV (propulsion, force latérale, force vélique en tirets), eau au CD.
  * Repère local centré sur le bateau ; [xMin, xMax] : bords du canevas, pour garder les libellés visibles.
  */
-function drawVecteurs(ctx: CanvasRenderingContext2D, s: Scene, sc: number, xMin: number, xMax: number): void {
+function drawForceVectors(ctx: CanvasRenderingContext2D, s: Scene, sc: number, xMin: number, xMax: number): void {
   const { b, f, css } = s;
   // échelle fixe par bateau : la force vélique d'un vent apparent de 8 nœuds au près fait environ 0,4 L (plafonnée à 0,6 L)
-  const fRef = 0.5 * RHO_AIR * b.voile * (8 * KN) ** 2 * 1.3;
+  const fRef = 0.5 * RHO_AIR * b.sailArea * (8 * KN) ** 2 * 1.3;
   const pxN = (0.4 * b.L * sc) / fRef;
   const maxPx = 0.6 * b.L * sc;
-  const tips: [Vecteur, number, number, number][] = [];
-  for (const v of vecteurs(b, f, s.st.phi)) {
+  const tips: [ForceVector, number, number, number][] = [];
+  for (const v of forceVectors(b, f, s.st.phi)) {
     let dx = v.F.y * pxN;
     let dy = -v.F.x * pxN;
     const len = Math.hypot(dx, dy);
@@ -63,10 +63,10 @@ function drawVecteurs(ctx: CanvasRenderingContext2D, s: Scene, sc: number, xMin:
       dx *= maxPx / len;
       dy *= maxPx / len;
     }
-    const x0 = v.origine.y * sc;
-    const y0 = -v.origine.x * sc;
-    arrow(ctx, x0, y0, dx, dy, v.milieu === 'air' ? AIR_COL : EAU_COL, v.id === 'velique');
-    if (v.id !== 'velique' && len >= 12) tips.push([v, x0, x0 + dx, y0 + dy]);
+    const x0 = v.origin.y * sc;
+    const y0 = -v.origin.x * sc;
+    arrow(ctx, x0, y0, dx, dy, v.medium === 'air' ? AIR_COL : WATER_COL, v.id === 'sailForce');
+    if (v.id !== 'sailForce' && len >= 12) tips.push([v, x0, x0 + dx, y0 + dy]);
   }
   ctx.font = `600 11px ${FONT}`;
   ctx.textBaseline = 'middle';
@@ -75,23 +75,23 @@ function drawVecteurs(ctx: CanvasRenderingContext2D, s: Scene, sc: number, xMin:
   ctx.lineJoin = 'round';
   ctx.strokeStyle = css.panel;
   for (const [v, x0, x, y] of tips) {
-    const txt = `${v.nom.toLowerCase()} ${Math.hypot(v.F.x, v.F.y).toFixed(0)} N`;
+    const txt = `${v.name.toLowerCase()} ${Math.hypot(v.F.x, v.F.y).toFixed(0)} N`;
     const w = ctx.measureText(txt).width;
     let lx: number;
     let ly: number;
     if (v.F.y === 0) {
       // flèche longitudinale : libellé à côté de la pointe, du côté extérieur
-      const cote = x0 < 0 ? -1 : 1;
-      lx = cote > 0 ? x + 7 : x - 7 - w;
+      const side = x0 < 0 ? -1 : 1;
+      lx = side > 0 ? x + 7 : x - 7 - w;
       ly = y;
     } else {
       // flèche latérale : libellé au-dessus (voile) ou au-dessous (eau) de la pointe
       lx = v.F.y > 0 ? x - w : x;
-      ly = y + (v.milieu === 'air' ? -11 : 11);
+      ly = y + (v.medium === 'air' ? -11 : 11);
     }
     lx = clamp(lx, xMin + 3, xMax - 3 - w);
     ctx.strokeText(txt, lx, ly);
-    ctx.fillStyle = v.milieu === 'air' ? AIR_COL : EAU_COL;
+    ctx.fillStyle = v.medium === 'air' ? AIR_COL : WATER_COL;
     ctx.fillText(txt, lx, ly);
   }
 }
@@ -136,8 +136,8 @@ export function drawPlan(S: Surface, s: Scene): void {
     }
     labels.push([lab, y1 * sc, top ? -L2 * 0.55 - 6 : L2 * 0.55 + 14]);
   };
-  if (b.trapeze) band(b.lim.yRappel, b.lim.yMax, '#ff6a1f22', 'trapèze', true);
-  if (b.rappel) band(b.lim.yAssis, b.lim.yRappel, '#1d8c9e33', 'rappel', false);
+  if (b.trapeze) band(b.lim.yHiking, b.lim.yMax, '#ff6a1f22', 'trapèze', true);
+  if (b.hiking) band(b.lim.ySeated, b.lim.yHiking, '#1d8c9e33', 'rappel', false);
 
   hullPath(ctx, b, sc);
   ctx.fillStyle = css.panel;
@@ -156,7 +156,7 @@ export function drawPlan(S: Surface, s: Scene): void {
 
   // équipage, puis repères CV / CD par-dessus
   drawCrew(ctx, b, s.crew, sc);
-  if (s.conseil) drawGhosts(ctx, s.crew, s.conseil, sc, css.ink);
+  if (s.advice) drawGhosts(ctx, s.crew, s.advice, sc, css.ink);
   const selected = s.crew[s.sel];
   if (selected) {
     ctx.strokeStyle = BUOY_COL;
@@ -165,7 +165,7 @@ export function drawPlan(S: Surface, s: Scene): void {
     ctx.arc(selected.y * sc, -selected.x * sc, crewRadius(sc) + 5, 0, 7);
     ctx.stroke();
   }
-  if (s.vecteurs) drawVecteurs(ctx, s, sc, -cx, W - cx);
+  if (s.forceVectors) drawForceVectors(ctx, s, sc, -cx, W - cx);
   const { cv, cd } = centres(b, f, s.st.phi);
   const mark = (x: number, y: number, col: string, txt: string) => {
     ctx.fillStyle = col;
@@ -182,7 +182,7 @@ export function drawPlan(S: Surface, s: Scene): void {
   mark(cd.y * sc, -cd.x * sc, css.bear, 'CD');
 
   // tendance de route due au poids (gîte + assiette)
-  const n = f.nGite + f.nAssiette;
+  const n = f.nHeel + f.nTrim;
   const mag = clamp(Math.abs(n) / 0.5, 0, 1);
   if (mag > 0.05) {
     const dir = Math.sign(n);

@@ -22,13 +22,13 @@ test('manifeste d’application valide, avec les icônes requises', async ({ pag
   expect(m.short_name).toBe('Abalofe');
   expect(m.lang).toBe('fr');
   expect(m.display).toBe('standalone');
-  const tailles = m.icons.map((i) => i.sizes);
-  expect(tailles).toContain('192x192');
-  expect(tailles).toContain('512x512');
+  const sizes = m.icons.map((i) => i.sizes);
+  expect(sizes).toContain('192x192');
+  expect(sizes).toContain('512x512');
   expect(m.icons.some((i) => i.purpose?.includes('maskable'))).toBe(true);
-  for (const icone of m.icons) {
-    const r = await request.get(new URL(icone.src, res.url()).href);
-    expect(r.ok(), icone.src).toBe(true);
+  for (const icon of m.icons) {
+    const r = await request.get(new URL(icon.src, res.url()).href);
+    expect(r.ok(), icon.src).toBe(true);
   }
 });
 
@@ -43,8 +43,8 @@ test('balises pour l’écran d’accueil d’iPad et d’iPhone', async ({ page
 });
 
 test('après une première visite, le jeu se recharge et fonctionne hors ligne', async ({ page, context }) => {
-  const erreurs: string[] = [];
-  page.on('pageerror', (e) => erreurs.push(e.message));
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   // le service worker s'installe et met tout le jeu en cache
   await page.evaluate(async () => {
@@ -58,11 +58,11 @@ test('après une première visite, le jeu se recharge et fonctionne hors ligne',
   await expect(page.locator('h1')).toHaveText('Abalofe');
   await expect(page.locator('#boats button')).toHaveCount(5);
   await expect(page.locator('#hud')).toContainText('nd');
-  const polices = await page.evaluate(async () => {
-    const titres = await document.fonts.load('700 16px "Barlow Semi Condensed"');
-    return titres[0]?.status;
+  const fonts = await page.evaluate(async () => {
+    const headingFonts = await document.fonts.load('700 16px "Barlow Semi Condensed"');
+    return headingFonts[0]?.status;
   });
-  expect(polices).toBe('loaded');
+  expect(fonts).toBe('loaded');
   await context.setOffline(false);
-  expect(erreurs).toEqual([]);
+  expect(errors).toEqual([]);
 });

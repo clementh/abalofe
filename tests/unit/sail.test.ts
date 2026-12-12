@@ -8,7 +8,7 @@ function geo(twa: number, tws = 10) {
   const b = prepare('ilca');
   const st = newState(-twa); // twa > 0 : vent de tribord
   st.v = 2;
-  return sailGeometry(b, forces(st, b, b.equipage, { tws: tws * KN }, 0), 1);
+  return sailGeometry(b, forces(st, b, b.crew, { tws: tws * KN }, 0), 1);
 }
 
 describe('voile vue du dessus', () => {
@@ -25,13 +25,13 @@ describe('voile vue du dessus', () => {
 
   it('au près, le creux de la voile est sous le vent de la bôme', () => {
     const g = geo(45);
-    const milieu = (g.mast[0] + g.clew[0]) / 2;
-    expect(g.belly[0]).toBeLessThan(milieu); // vent de tribord : sous le vent = bâbord
+    const mid = (g.mast[0] + g.clew[0]) / 2;
+    expect(g.belly[0]).toBeLessThan(mid); // vent de tribord : sous le vent = bâbord
   });
 
   it('au vent arrière, le vent gonfle la voile vers l’avant', () => {
     const g = geo(175);
-    const milieu = (g.mast[1] + g.clew[1]) / 2;
-    expect(g.belly[1]).toBeLessThan(milieu); // avant = y négatif
+    const mid = (g.mast[1] + g.clew[1]) / 2;
+    expect(g.belly[1]).toBeLessThan(mid); // avant = y négatif
   });
 });

@@ -24,18 +24,18 @@ export function saveBest(best: Record<string, number>): void {
 const PREF = 'abalofe-prefs';
 
 export interface Prefs {
-  conseil: boolean;
+  advice: boolean;
   /** vecteurs de forces sur le plan du bateau */
-  vecteurs: boolean;
+  forceVectors: boolean;
 }
 
 export function loadPrefs(): Prefs {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(PREF) ?? '{}');
     const o = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
-    return { conseil: o.conseil === true, vecteurs: o.vecteurs === true };
+    return { advice: o.advice === true, forceVectors: o.forceVectors === true };
   } catch {
-    return { conseil: false, vecteurs: false };
+    return { advice: false, forceVectors: false };
   }
 }
 
