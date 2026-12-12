@@ -32,10 +32,17 @@ jobs:
         run: npm run build
       - name: Navigateur pour les tests de bout en bout
         run: npx playwright install --with-deps chromium
-      - name: Tests de bout en bout
+      - name: Tests de bout en bout (dont le fichier unique hors ligne)
         run: npm run test:e2e
         env:
           CI: true
+      - name: Version hors ligne (fichier unique) téléchargeable
+        uses: actions/upload-artifact@v7
+        with:
+          name: abalofe-hors-ligne
+          path: dist-fichier/abalofe.html
+      - name: Joindre le fichier unique au site
+        run: cp dist-fichier/abalofe.html dist/
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         with:
