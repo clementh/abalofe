@@ -485,3 +485,18 @@ kbd {
 .msg .advice b {
   color: var(--acc);
 }
+.sans-js {
+  max-width: 760px;
+  margin: 24px auto;
+  padding: 20px 24px;
+  background: var(--panel);
+  border: 2px solid var(--acc);
+  border-radius: 14px;
+}
+.sans-js h2 {
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+.sans-js li {
+  margin: 6px 0;
+}

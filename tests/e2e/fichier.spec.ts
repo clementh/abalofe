@@ -61,3 +61,24 @@ test('abalofe.html fonctionne hors ligne, ouvert directement depuis le disque', 
   expect(externes).toEqual([]);
   expect(erreurs).toEqual([]);
 });
+
+test('ouvert dans un lecteur sans JavaScript (aperçu iOS), le fichier explique comment l’ouvrir', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(pathToFileURL(FICHIER).href);
+  const message = page.locator('#sans-js');
+  await expect(message).toBeVisible();
+  await expect(message).toContainText('navigateur');
+  // le jeu, inutilisable sans script, n'est pas affiché à moitié
+  await expect(page.locator('main.game')).toBeHidden();
+  await expect(page.locator('.ctl')).toBeHidden();
+  await context.close();
+});
+
+test('avec JavaScript, le message d’aperçu n’apparaît pas', async ({ page }) => {
+  await page.goto(pathToFileURL(FICHIER).href);
+  await expect(page.locator('h1')).toHaveText('Abalofe');
+  await expect(page.locator('#sans-js')).toHaveCount(0);
+});
