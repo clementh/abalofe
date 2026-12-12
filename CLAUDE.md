@@ -9,7 +9,9 @@ club de voile. Interface, textes et documentation en **français**.
 - `npm run dev` : serveur de développement Vite
 - `npm run check` : typage + lint + tests unitaires + build — **doit passer avant tout commit**
 - `npm test` : tests unitaires (Vitest)
-- `npm run test:e2e` : test navigateur (Playwright) ; en local, `CHROME_PATH=/chemin/vers/chrome` si besoin
+- `npm run build:fichier` : version hors ligne en un seul fichier, `dist-fichier/abalofe.html`
+- `npm run test:e2e` : construit le fichier unique puis lance les tests navigateur (Playwright) ; en local,
+  `CHROME_PATH=/chemin/vers/chrome` si besoin
 - `npm run format` : formatage Prettier
 
 ## Architecture
@@ -43,7 +45,9 @@ Le sens des dépendances est à sens unique : `ui → render → game → physic
    de coque si nécessaire. Les valeurs sont approximatives : signale-les comme « à valider par un moniteur ».
 6. TypeScript strict, pas de `any`, pas de `!` non justifié hors accès tableau. Les textes affichés venant de données
    passent par `textContent`, jamais par `innerHTML`.
-7. Pas de nouvelle dépendance d'exécution sans raison écrite dans la PR. Le jeu doit rester léger et hors ligne.
+7. Pas de nouvelle dépendance d'exécution sans raison écrite dans la PR. Le jeu doit rester léger et hors ligne :
+   aucune ressource chargée depuis Internet (polices embarquées via `@fontsource`, voir `src/fonts.css`) ;
+   `tests/e2e/fichier.spec.ts` le vérifie.
 8. Finis toujours par `npm run check` ; pour un changement visible, lance aussi `npm run test:e2e`.
 
 ## Définition de « terminé »

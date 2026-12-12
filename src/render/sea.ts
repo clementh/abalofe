@@ -193,9 +193,10 @@ export function drawSea(S: Surface, s: Scene): void {
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 3;
   ctx.beginPath();
+  // la flèche s'interrompt autour du mot « vent », quelle que soit son orientation
   ctx.moveTo(0, -30);
-  ctx.lineTo(0, -12);
-  ctx.moveTo(0, 12);
+  ctx.lineTo(0, -17);
+  ctx.moveTo(0, 17);
   ctx.lineTo(0, 22);
   ctx.stroke();
   ctx.beginPath();

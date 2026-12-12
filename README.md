@@ -15,12 +15,22 @@ Hobie Cat 16.
 
 Trois défis : slalom au travers sans safran, tenir le près sans safran, parcours avec barre pénalisée.
 
+## Version hors ligne
+
+`abalofe.html` contient tout le jeu (code, styles, polices) dans un seul fichier de 200 Ko : il s'ouvre dans
+n'importe quel navigateur sans connexion, depuis le disque, une clé USB ou une pièce jointe. On le récupère :
+
+- sur le site : https://clementh.github.io/abalofe/abalofe.html (clic droit → enregistrer) ;
+- ou dans les artefacts de la dernière exécution de la CI (« abalofe-hors-ligne ») ;
+- ou en local avec `npm run build:fichier` (résultat dans `dist-fichier/`).
+
 ## Développement
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
 npm run check      # typage + lint + tests + build
+npm run build:fichier  # version hors ligne : dist-fichier/abalofe.html
 npm run test:e2e   # test navigateur
 ```
 
