@@ -7,9 +7,9 @@
  * pour un bateau au cap psi (rad, horaire depuis le nord) et une échelle sc (px/m).
  */
 export function worldToView(dx: number, dy: number, psi: number, sc: number): [number, number] {
-  const avant = dx * Math.sin(psi) + dy * Math.cos(psi);
-  const tribord = dx * Math.cos(psi) - dy * Math.sin(psi);
-  return [tribord * sc, -avant * sc];
+  const ahead = dx * Math.sin(psi) + dy * Math.cos(psi);
+  const starboard = dx * Math.cos(psi) - dy * Math.sin(psi);
+  return [starboard * sc, -ahead * sc];
 }
 
 export interface Rect {
@@ -20,12 +20,12 @@ export interface Rect {
 }
 
 /** Emplacement des instruments incrustés : vue arrière en bas à gauche, vue latérale en bas à droite. */
-export function instrumentRects(W: number, H: number): { arriere: Rect; cote: Rect } {
+export function instrumentRects(W: number, H: number): { back: Rect; side: Rect } {
   const m = 12;
   const w = Math.max(140, Math.min(280, W * 0.3, (W - 3 * m) / 2));
   const h = Math.max(100, Math.min(170, w * 0.62, H * 0.3));
   return {
-    arriere: { x: m, y: H - h - m, w, h },
-    cote: { x: W - w - m, y: H - h - m, w, h },
+    back: { x: m, y: H - h - m, w, h },
+    side: { x: W - w - m, y: H - h - m, w, h },
   };
 }

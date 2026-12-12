@@ -126,7 +126,7 @@ export function drawSea(S: Surface, s: Scene): void {
   drawCrew(ctx, b, s.crew, sc);
   // vue du dessus, la bôme passe au-dessus des têtes : la voile se dessine après l'équipage
   drawSail(ctx, b, f, sc, s.clock, true);
-  if (s.conseil) drawGhosts(ctx, s.crew, s.conseil, sc);
+  if (s.advice) drawGhosts(ctx, s.crew, s.advice, sc);
   const selected = s.crew[s.sel];
   if (selected && s.crew.length > 1) {
     ctx.strokeStyle = BUOY_COL;
@@ -139,15 +139,15 @@ export function drawSea(S: Surface, s: Scene): void {
 
   // instruments incrustés
   const rects = instrumentRects(W, H);
-  drawBackView(ctx, rects.arriere, s);
-  drawSideView(ctx, rects.cote, s);
+  drawBackView(ctx, rects.back, s);
+  drawSideView(ctx, rects.side, s);
 
   // flèche vers la bouée suivante si elle est hors champ (évite la barre d'infos et les instruments)
   const nb = s.buoys[s.idx];
   if (nb) {
     const [bx, by] = toS(nb.x, nb.y);
     const top = W < 600 ? 110 : 74; // sous la barre d'infos
-    const bottom = rects.arriere.y - 18;
+    const bottom = rects.back.y - 18;
     if (bx < 20 || by < top || bx > W - 20 || by > bottom) {
       const ang = Math.atan2(by - cy, bx - cx);
       const c = Math.cos(ang);

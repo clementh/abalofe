@@ -4,8 +4,8 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 // Le fichier unique ne référence aucun fichier voisin : favicon intégrée, pas d'icône d'écran d'accueil
 // (l'installation passe par la version en ligne, en mode PWA).
-const autonome: Plugin = {
-  name: 'abalofe-fichier-autonome',
+const selfContained: Plugin = {
+  name: 'abalofe-self-contained',
   transformIndexHtml(html) {
     const favicon = readFileSync('public/favicon.svg').toString('base64');
     return html
@@ -19,9 +19,9 @@ const autonome: Plugin = {
 export default defineConfig({
   base: './',
   publicDir: false,
-  plugins: [autonome, viteSingleFile()],
+  plugins: [selfContained, viteSingleFile()],
   build: {
-    outDir: 'dist-fichier',
+    outDir: 'dist-single',
     emptyOutDir: true,
   },
 });

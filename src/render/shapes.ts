@@ -3,14 +3,14 @@
 import type { CrewMember } from '../boats/boats';
 import type { Boat, Forces } from '../physics/model';
 import { clamp, DEG } from '../physics/model';
-import { mastX } from '../game/vecteurs';
+import { mastX } from '../game/vectors';
 import { crewColor } from './scene';
 
 export function hullPath(ctx: CanvasRenderingContext2D, b: Boat, sc: number): void {
   const L = (b.L / 2) * sc;
   const B = (b.B / 2) * sc;
   ctx.beginPath();
-  if (b.type === 'cata') {
+  if (b.type === 'catamaran') {
     const hw = 0.2 * sc;
     const off = B - hw;
     for (const sx of [-1, 1]) {
@@ -36,17 +36,18 @@ export function hullPath(ctx: CanvasRenderingContext2D, b: Boat, sc: number): vo
 }
 
 export function trampoline(ctx: CanvasRenderingContext2D, b: Boat, sc: number): void {
-  if (b.type === 'cata') ctx.fillRect((-b.B / 2) * sc + 0.2 * sc, -0.1 * b.L * sc, (b.B - 0.4) * sc, 0.32 * b.L * sc);
+  if (b.type === 'catamaran')
+    ctx.fillRect((-b.B / 2) * sc + 0.2 * sc, -0.1 * b.L * sc, (b.B - 0.4) * sc, 0.32 * b.L * sc);
 }
 
 /** Angle de bôme (rad) : réglage automatique selon le vent apparent, plus la part choquée. */
 export function boomAngle(f: Forces): number {
   const a = Math.abs(f.awa) / DEG;
-  return clamp((a - 12) * 0.55, 4, 85) * DEG + f.choque * 25 * DEG;
+  return clamp((a - 12) * 0.55, 4, 85) * DEG + f.eased * 25 * DEG;
 }
 
 /** Teinte de la toile : tranche sur la coque blanche, l'eau turquoise et les couleurs de l'équipage. */
-const VOILE = '#1d3550';
+const SAIL_COLOR = '#1d3550';
 
 export interface SailGeometry {
   /** pied de mât, point d'écoute (bout de bôme) et creux de la voile, en px dans le repère du bateau */
@@ -63,21 +64,21 @@ export function sailGeometry(b: Boat, f: Forces, sc: number, flog = 0, ratio = 1
   const mx = -mastX(b) * sc;
   const lee = -f.sgn;
   const beta = boomAngle(f) * ratio + flog;
-  const len = (b.type === 'cata' ? 0.5 : 0.48) * b.L * sc;
+  const len = (b.type === 'catamaran' ? 0.5 : 0.48) * b.L * sc;
   const clew: [number, number] = [lee * Math.sin(beta) * len, mx + Math.cos(beta) * len];
   // direction vers laquelle souffle le vent apparent, dans le repère écran du bateau (x tribord, y arrière)
-  const versX = -Math.sin(f.awa);
-  const versY = Math.cos(f.awa);
+  const windToX = -Math.sin(f.awa);
+  const windToY = Math.cos(f.awa);
   const dx = clew[0];
   const dy = clew[1] - mx;
   let nx = -dy / len;
   let ny = dx / len;
-  if (nx * versX + ny * versY < 0) {
+  if (nx * windToX + ny * windToY < 0) {
     nx = -nx;
     ny = -ny;
   }
-  const creux = flog ? 0.04 : 0.18;
-  return { mast: [0, mx], clew, belly: [dx / 2 + nx * len * creux * 2, mx + dy / 2 + ny * len * creux * 2] };
+  const camber = flog ? 0.04 : 0.18;
+  return { mast: [0, mx], clew, belly: [dx / 2 + nx * len * camber * 2, mx + dy / 2 + ny * len * camber * 2] };
 }
 
 function sailShape(ctx: CanvasRenderingContext2D, g: SailGeometry): void {
@@ -96,11 +97,11 @@ export function drawSail(
   f: Forces,
   sc: number,
   t: number,
-  ombre = false,
+  shadow = false,
 ): void {
   const flog = Math.abs(f.awa) < 22 * DEG ? Math.sin(t * 18) * 0.25 : 0;
-  const voiles: { g: SailGeometry; bome: boolean }[] = [{ g: sailGeometry(b, f, sc, flog), bome: true }];
-  if (b.foc) {
+  const sails: { g: SailGeometry; hasBoom: boolean }[] = [{ g: sailGeometry(b, f, sc, flog), hasBoom: true }];
+  if (b.jib) {
     // foc : amuré à l'étrave, longueur 0,3 L, un peu plus bordé que la grand-voile
     const g = sailGeometry(b, f, sc, flog, 0.75);
     const tack: [number, number] = [0, -b.L * 0.47 * sc];
@@ -109,29 +110,29 @@ export function drawSail(
       tack[0] + (p[0] - g.mast[0]) * k,
       tack[1] + (p[1] - g.mast[1]) * k,
     ];
-    voiles.push({ g: { mast: tack, clew: shift(g.clew), belly: shift(g.belly) }, bome: false });
+    sails.push({ g: { mast: tack, clew: shift(g.clew), belly: shift(g.belly) }, hasBoom: false });
   }
   const lw = Math.max(1.2, sc * 0.035);
-  if (ombre) {
+  if (shadow) {
     ctx.save();
     ctx.translate(4, 5);
     ctx.fillStyle = '#00000030';
-    for (const v of voiles) {
+    for (const v of sails) {
       sailShape(ctx, v.g);
       ctx.fill();
     }
     ctx.restore();
   }
-  for (const v of voiles) {
+  for (const v of sails) {
     sailShape(ctx, v.g);
-    ctx.fillStyle = VOILE;
+    ctx.fillStyle = SAIL_COLOR;
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = lw;
     ctx.lineJoin = 'round';
     ctx.stroke();
-    if (v.bome) {
-      ctx.strokeStyle = VOILE;
+    if (v.hasBoom) {
+      ctx.strokeStyle = SAIL_COLOR;
       ctx.lineWidth = lw * 2.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -140,8 +141,8 @@ export function drawSail(
       ctx.stroke();
     }
   }
-  const main = voiles[0]!.g;
-  ctx.fillStyle = VOILE;
+  const main = sails[0]!.g;
+  ctx.fillStyle = SAIL_COLOR;
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = lw;
   ctx.beginPath();
@@ -158,7 +159,7 @@ export function drawCrew(ctx: CanvasRenderingContext2D, b: Boat, crew: readonly 
   crew.forEach((c, i) => {
     const px = c.y * sc;
     const py = -c.x * sc;
-    if (Math.abs(c.y) > b.lim.yRappel + 0.01) {
+    if (Math.abs(c.y) > b.lim.yHiking + 0.01) {
       // au trapèze : on dessine le câble
       ctx.strokeStyle = '#ffffffaa';
       ctx.lineWidth = 1;
@@ -183,7 +184,7 @@ export function drawGhosts(
   crew: readonly CrewMember[],
   ghosts: readonly { x: number; y: number }[],
   sc: number,
-  trait = '#ffffff',
+  lineColor = '#ffffff',
 ): void {
   const r = crewRadius(sc);
   ctx.save();
@@ -192,10 +193,10 @@ export function drawGhosts(
     if (!c) return;
     const gx = g.y * sc;
     const gy = -g.x * sc;
-    const loin = Math.hypot(gx - c.y * sc, gy + c.x * sc) > r * 1.5;
+    const far = Math.hypot(gx - c.y * sc, gy + c.x * sc) > r * 1.5;
     ctx.setLineDash([4, 4]);
-    if (loin) {
-      ctx.strokeStyle = trait;
+    if (far) {
+      ctx.strokeStyle = lineColor;
       ctx.globalAlpha = 0.7;
       ctx.lineWidth = 1.5;
       ctx.beginPath();

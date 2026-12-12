@@ -1,5 +1,5 @@
 dist
-dist-fichier
+dist-single
 node_modules
 package-lock.json
 playwright-report

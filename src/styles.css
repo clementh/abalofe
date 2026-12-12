@@ -470,7 +470,7 @@ kbd {
     top: 84px;
   }
 }
-#conseil[aria-pressed='true'] {
+#advice-toggle[aria-pressed='true'] {
   background: var(--acc);
   border-color: var(--acc);
   color: #fff;
@@ -485,7 +485,7 @@ kbd {
 .msg .advice b {
   color: var(--acc);
 }
-.sans-js {
+.no-js {
   max-width: 760px;
   margin: 24px auto;
   padding: 20px 24px;
@@ -493,11 +493,11 @@ kbd {
   border: 2px solid var(--acc);
   border-radius: 14px;
 }
-.sans-js h2 {
+.no-js h2 {
   font-size: 26px;
   margin-bottom: 8px;
 }
-.sans-js li {
+.no-js li {
   margin: 6px 0;
 }
 .panel h3 .mini {
@@ -505,7 +505,7 @@ kbd {
   padding: 2px 10px;
   font: 600 13px Barlow;
 }
-#vecteurs[aria-pressed='true'] {
+#forces-toggle[aria-pressed='true'] {
   background: #a855f7;
   border-color: #a855f7;
   color: #fff;

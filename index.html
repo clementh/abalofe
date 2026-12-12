@@ -44,11 +44,11 @@
       </div>
     </header>
     <noscript>
-      <div class="sans-js" id="sans-js">
+      <div class="no-js" id="no-js">
         <h2>Ce lecteur ne fait pas tourner le jeu</h2>
         <p>
-          Tu regardes la page dans un aperçu de fichiers (appli Fichiers, Claude, messagerie…) qui affiche le texte sans
-          exécuter le programme du jeu.
+          Tu regardes la page dans un aperçu de fichiers (appli Fichiers, messagerie, pièce jointe…) qui affiche le
+          texte sans exécuter le programme du jeu.
         </p>
         <ul>
           <li>
@@ -86,7 +86,7 @@
           <input type="range" id="rud" min="-30" max="30" step="1" value="0" /><span class="sd">vers tribord ▶</span>
           <output id="rudO">0°</output><span class="lock" id="lock"></span>
           <div class="push">
-            <button id="conseil" aria-pressed="false" title="Afficher la position conseillée (touche C)">
+            <button id="advice-toggle" aria-pressed="false" title="Afficher la position conseillée (touche C)">
               Position conseillée
             </button>
             <button id="pause">Pause</button><button id="reset">Recommencer</button>
@@ -98,7 +98,7 @@
           <h3>
             Plan du bateau <small>glisse les équipiers</small>
             <button
-              id="vecteurs"
+              id="forces-toggle"
               class="mini"
               aria-pressed="false"
               title="Afficher les forces sur la voile et sur la coque (touche F)"
@@ -160,7 +160,7 @@
         <kbd>↓</kbd> barre au centre, <kbd>C</kbd> position conseillée, <kbd>F</kbd> forces, <kbd>P</kbd> pause,
         <kbd>R</kbd> recommencer.
       </p>
-      <p class="keys" id="installer">
+      <p class="keys" id="install-help">
         <b>Installer le jeu</b> : sur iPad et iPhone, dans Safari, touche <b>Partager</b> puis « Sur l'écran d'accueil »
         ; sur Android, menu ⋮ puis « Installer l'application ». Ouvre-le une première fois avec du réseau : il
         fonctionne ensuite hors ligne.
