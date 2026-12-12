@@ -27,17 +27,17 @@ function title(ctx: CanvasRenderingContext2D, s: Scene, txt: string): void {
   ctx.fillText(txt, 8, 15);
 }
 
-function verdict(ctx: CanvasRenderingContext2D, s: Scene, r: Rect, gros: string, petit: string): void {
+function verdict(ctx: CanvasRenderingContext2D, s: Scene, r: Rect, headline: string, detail: string): void {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = s.css.ink;
   ctx.font = `700 17px ${TITLE_FONT}`;
-  ctx.fillText(gros, 8, r.h - 7);
-  if (petit) {
-    const w = ctx.measureText(gros).width;
+  ctx.fillText(headline, 8, r.h - 7);
+  if (detail) {
+    const w = ctx.measureText(headline).width;
     ctx.font = `500 12px ${FONT}`;
     ctx.fillStyle = s.css.muted;
-    ctx.fillText(petit, 14 + w, r.h - 7);
+    ctx.fillText(detail, 14 + w, r.h - 7);
   }
 }
 
@@ -55,14 +55,14 @@ export function drawBackView(ctx: CanvasRenderingContext2D, r: Rect, s: Scene): 
   ctx.save();
   ctx.translate(r.w / 2, wl);
   // un catamaran qui vole pivote autour de sa coque sous le vent
-  const piv = b.type === 'cata' && Math.abs(st.phi) > 2 * DEG ? Math.sign(st.phi) * (b.B / 2 - 0.2) * sc : 0;
+  const piv = b.type === 'catamaran' && Math.abs(st.phi) > 2 * DEG ? Math.sign(st.phi) * (b.B / 2 - 0.2) * sc : 0;
   ctx.translate(piv, 0);
   ctx.rotate(st.phi);
   ctx.translate(-piv, 0);
   ctx.fillStyle = css.panel;
   ctx.strokeStyle = css.ink;
   ctx.lineWidth = 1.5;
-  if (b.type === 'cata') {
+  if (b.type === 'catamaran') {
     for (const sx of [-1, 1]) {
       ctx.beginPath();
       ctx.ellipse(sx * (b.B / 2 - 0.2) * sc, -0.1 * sc, 0.2 * sc, 0.22 * sc, 0, 0, 7);
@@ -88,8 +88,8 @@ export function drawBackView(ctx: CanvasRenderingContext2D, r: Rect, s: Scene): 
   ctx.lineTo(0, -(b.hCE * 1.7) * sc);
   ctx.stroke();
   s.crew.forEach((c, i) => {
-    const cy = Math.abs(c.y) > b.lim.yAssis ? -0.55 * sc : -0.6 * sc;
-    if (Math.abs(c.y) > b.lim.yRappel + 0.01) {
+    const cy = Math.abs(c.y) > b.lim.ySeated ? -0.55 * sc : -0.6 * sc;
+    if (Math.abs(c.y) > b.lim.yHiking + 0.01) {
       ctx.strokeStyle = css.muted;
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -108,8 +108,8 @@ export function drawBackView(ctx: CanvasRenderingContext2D, r: Rect, s: Scene): 
   ctx.restore();
   title(ctx, s, 'Vue arrière');
   const heel = Math.abs(st.phi / DEG);
-  const sousLeVent = -f.sgn * st.phi > 0;
-  verdict(ctx, s, r, `Gîte ${heel.toFixed(0)}°`, heel < 2 ? 'à plat' : sousLeVent ? 'sous le vent' : 'au vent');
+  const leeward = -f.sgn * st.phi > 0;
+  verdict(ctx, s, r, `Gîte ${heel.toFixed(0)}°`, heel < 2 ? 'à plat' : leeward ? 'sous le vent' : 'au vent');
   ctx.restore();
 }
 
@@ -147,8 +147,8 @@ export function drawSideView(ctx: CanvasRenderingContext2D, r: Rect, s: Scene): 
   });
   ctx.restore();
   title(ctx, s, 'Vue de côté (exagérée)');
-  if (b.type === 'cata') {
-    const rk = clamp(f.risque, 0, 1);
+  if (b.type === 'catamaran') {
+    const rk = clamp(f.risk, 0, 1);
     ctx.fillStyle = css.line;
     ctx.fillRect(8, 22, r.w - 16, 5);
     ctx.fillStyle = rk > 0.7 ? css.luff : BUOY_COL;

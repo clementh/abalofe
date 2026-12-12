@@ -18,7 +18,7 @@ test('chargement, supports, modes et équipage sans erreur', async ({ page }) =>
     await boats.nth(i).click();
     await expect(boats.nth(i)).toHaveAttribute('aria-checked', 'true');
   }
-  for (const mode of ['slalom', 'pres', 'parcours', 'libre']) {
+  for (const mode of ['slalom', 'upwind', 'course', 'free']) {
     await page.selectOption('#mode', mode);
     await page.waitForTimeout(200);
   }
@@ -39,10 +39,10 @@ test('chargement, supports, modes et équipage sans erreur', async ({ page }) =>
 
 test('le plan d’eau sert de trackpad pour déplacer l’équipier', async ({ page }) => {
   await page.goto('/');
-  const barreur = page.locator('#crewCtl button[data-i="0"]');
-  await expect(barreur).toHaveAttribute('data-x', /.+/);
-  const x0 = Number(await barreur.getAttribute('data-x'));
-  const y0 = Number(await barreur.getAttribute('data-y'));
+  const helmsman = page.locator('#crewCtl button[data-i="0"]');
+  await expect(helmsman).toHaveAttribute('data-x', /.+/);
+  const x0 = Number(await helmsman.getAttribute('data-x'));
+  const y0 = Number(await helmsman.getAttribute('data-y'));
   const box = await page.locator('#sea').boundingBox();
   if (!box) throw new Error('plan d’eau absent');
   const cx = box.x + box.width / 2;
@@ -52,30 +52,30 @@ test('le plan d’eau sert de trackpad pour déplacer l’équipier', async ({ p
   await page.mouse.down();
   await page.mouse.move(cx, cy - 60, { steps: 6 });
   await page.mouse.up();
-  await expect.poll(async () => Number(await barreur.getAttribute('data-x'))).toBeGreaterThan(x0 + 0.05);
+  await expect.poll(async () => Number(await helmsman.getAttribute('data-x'))).toBeGreaterThan(x0 + 0.05);
   // vers la droite : l'équipier passe à tribord
   await page.mouse.move(cx, cy);
   await page.mouse.down();
   await page.mouse.move(cx + 60, cy, { steps: 6 });
   await page.mouse.up();
-  await expect.poll(async () => Number(await barreur.getAttribute('data-y'))).toBeGreaterThan(y0 + 0.05);
+  await expect.poll(async () => Number(await helmsman.getAttribute('data-y'))).toBeGreaterThan(y0 + 0.05);
 });
 
 test('la position conseillée s’active et se désactive d’un bouton (ou de la touche C)', async ({ page }) => {
   await page.goto('/');
-  const bouton = page.locator('#conseil');
-  const texte = page.locator('#adviceTxt');
-  await expect(bouton).toHaveAttribute('aria-pressed', 'false');
-  await expect(texte).toBeHidden();
-  await bouton.click();
-  await expect(bouton).toHaveAttribute('aria-pressed', 'true');
-  await expect(texte).toBeVisible();
-  await expect(texte).toContainText('Position conseillée');
+  const button = page.locator('#advice-toggle');
+  const adviceText = page.locator('#adviceTxt');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect(adviceText).toBeHidden();
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(adviceText).toBeVisible();
+  await expect(adviceText).toContainText('Position conseillée');
   // le choix est mémorisé
   await page.reload();
-  await expect(page.locator('#conseil')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#advice-toggle')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('body').press('c');
-  await expect(page.locator('#conseil')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#advice-toggle')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#adviceTxt')).toBeHidden();
 });
 

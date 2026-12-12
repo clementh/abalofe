@@ -1,6 +1,6 @@
 // Types partagés par les fonctions de dessin, et préparation des canevas (HiDPI, redimensionnement).
 import type { CrewMember } from '../boats/boats';
-import type { Conseil } from '../game/advice';
+import type { Advice } from '../game/advice';
 import type { Buoy } from '../game/modes';
 import type { Boat, Forces, State } from '../physics/model';
 
@@ -34,7 +34,7 @@ export interface Scene {
   clock: number;
   reduceMotion: boolean;
   /** positions conseillées (lissées) à afficher, ou null si l'aide est désactivée */
-  conseil: Conseil['positions'] | null;
+  advice: Advice['positions'] | null;
 }
 
 export interface Surface {

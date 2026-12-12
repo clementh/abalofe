@@ -19,11 +19,11 @@ describe('gîte', () => {
     const b = prepare(id);
     const st = newState(-60); // tribord amure : sous le vent = bâbord
     st.v = 2;
-    const centre = forces(st, b, b.equipage, { tws: 12 * KN }, 0);
-    expect(centre.Mheel).toBeLessThan(0);
-    const auVent = b.equipage.map((c) => ({ ...c, y: b.lim.yRappel }));
-    const f2 = forces(st, b, auVent, { tws: 12 * KN }, 0);
-    expect(f2.Mheel + f2.Mcrew).toBeGreaterThan(centre.Mheel + centre.Mcrew);
+    const centred = forces(st, b, b.crew, { tws: 12 * KN }, 0);
+    expect(centred.Mheel).toBeLessThan(0);
+    const windward = b.crew.map((c) => ({ ...c, y: b.lim.yHiking }));
+    const f2 = forces(st, b, windward, { tws: 12 * KN }, 0);
+    expect(f2.Mheel + f2.Mcrew).toBeGreaterThan(centred.Mheel + centred.Mcrew);
   });
 
   it('gîte sous le vent = lofe, gîte au vent = abat', () => {
@@ -31,16 +31,16 @@ describe('gîte', () => {
     const st = newState(-90); // vent de tribord : lofer = tourner dans le sens horaire
     st.v = 2;
     st.phi = -15 * DEG;
-    const lee = forces(st, b, b.equipage, { tws: 8 * KN }, 0);
-    expect(lee.nGite + lee.nAssiette).toBeGreaterThan(0);
+    const lee = forces(st, b, b.crew, { tws: 8 * KN }, 0);
+    expect(lee.nHeel + lee.nTrim).toBeGreaterThan(0);
     st.phi = 15 * DEG;
-    const wind = forces(st, b, b.equipage, { tws: 8 * KN }, 0);
-    expect(wind.nGite + wind.nAssiette).toBeLessThan(0);
+    const wind = forces(st, b, b.crew, { tws: 8 * KN }, 0);
+    expect(wind.nHeel + wind.nTrim).toBeLessThan(0);
   });
 
   it('sans rappel par vent fort, un ILCA gîte fortement ou dessale', () => {
     const r = run('ilca', { psi: 90, tws: 20, secs: 30 });
-    expect(r.st.chavire !== null || Math.abs(r.st.phi) > 20 * DEG).toBe(true);
+    expect(r.st.capsized !== null || Math.abs(r.st.phi) > 20 * DEG).toBe(true);
   });
 });
 
@@ -49,44 +49,44 @@ describe('assiette', () => {
     const b = prepare(id);
     const st = newState(-60);
     st.v = 2;
-    const av = forces(
+    const fwd = forces(
       st,
       b,
-      b.equipage.map((c) => ({ ...c, x: b.lim.xMax })),
+      b.crew.map((c) => ({ ...c, x: b.lim.xMax })),
       { tws: 10 * KN },
       0,
     );
-    const ar = forces(
+    const aft = forces(
       st,
       b,
-      b.equipage.map((c) => ({ ...c, x: b.lim.xMin })),
+      b.crew.map((c) => ({ ...c, x: b.lim.xMin })),
       { tws: 10 * KN },
       0,
     );
-    expect(av.nAssiette).toBeGreaterThan(0);
-    expect(ar.nAssiette).toBeLessThan(0);
+    expect(fwd.nTrim).toBeGreaterThan(0);
+    expect(aft.nTrim).toBeLessThan(0);
   });
 
   it('Hobie 16 : le poids devant au portant dans la brise fait enfourner, le poids derrière non', () => {
     const b = prepare('hobie16');
     const st = newState(160);
     st.v = b.vRefKn * KN * 1.6;
-    const av = forces(
+    const fwd = forces(
       st,
       b,
-      b.equipage.map((c) => ({ ...c, x: b.lim.xMax })),
+      b.crew.map((c) => ({ ...c, x: b.lim.xMax })),
       { tws: 18 * KN },
       0,
     );
-    const ar = forces(
+    const aft = forces(
       st,
       b,
-      b.equipage.map((c) => ({ ...c, x: b.lim.xMin })),
+      b.crew.map((c) => ({ ...c, x: b.lim.xMin })),
       { tws: 18 * KN },
       0,
     );
-    expect(av.risque).toBeGreaterThan(ar.risque);
-    expect(ar.risque).toBeLessThan(0.3);
+    expect(fwd.risk).toBeGreaterThan(aft.risk);
+    expect(aft.risk).toBeLessThan(0.3);
   });
 });
 
@@ -94,7 +94,7 @@ describe('vitesse', () => {
   it.each(BOAT_IDS)('%s : vitesse plausible au travers par 10 nœuds avec un bon rappel', (id) => {
     const r = run(id, { psi: 90, tws: 10, secs: 40, ctrl: hiker(), holdCourse: true });
     const kn = r.st.v / KN;
-    expect(r.st.chavire).toBeNull();
+    expect(r.st.capsized).toBeNull();
     expect(kn).toBeGreaterThan(0.7 * r.b.vRefKn);
     expect(kn).toBeLessThan(1.3 * r.b.vRefKn);
   });
@@ -107,7 +107,7 @@ describe('robustesse', () => {
     for (let k = 0; k < 200; k++) {
       const id = BOAT_IDS[k % BOAT_IDS.length]!;
       const b = prepare(id);
-      const crew = b.equipage.map((m) => ({
+      const crew = b.crew.map((m) => ({
         ...m,
         x: b.lim.xMin + rnd() * (b.lim.xMax - b.lim.xMin),
         y: (rnd() * 2 - 1) * b.lim.yMax,

@@ -48,8 +48,8 @@ export function drawPlan(S: Surface, s: Scene): void {
     }
     labels.push([lab, y1 * sc, top ? -L2 * 0.55 - 6 : L2 * 0.55 + 14]);
   };
-  if (b.trapeze) band(b.lim.yRappel, b.lim.yMax, '#ff6a1f22', 'trapèze', true);
-  if (b.rappel) band(b.lim.yAssis, b.lim.yRappel, '#1d8c9e33', 'rappel', false);
+  if (b.trapeze) band(b.lim.yHiking, b.lim.yMax, '#ff6a1f22', 'trapèze', true);
+  if (b.hiking) band(b.lim.ySeated, b.lim.yHiking, '#1d8c9e33', 'rappel', false);
 
   hullPath(ctx, b, sc);
   ctx.fillStyle = css.panel;
@@ -68,7 +68,7 @@ export function drawPlan(S: Surface, s: Scene): void {
 
   // équipage, puis repères CV / CD par-dessus
   drawCrew(ctx, b, s.crew, sc);
-  if (s.conseil) drawGhosts(ctx, s.crew, s.conseil, sc, css.ink);
+  if (s.advice) drawGhosts(ctx, s.crew, s.advice, sc, css.ink);
   const selected = s.crew[s.sel];
   if (selected) {
     ctx.strokeStyle = BUOY_COL;
@@ -81,7 +81,7 @@ export function drawPlan(S: Surface, s: Scene): void {
   const len = 0.48 * b.L;
   const cvX = -f.sgn * Math.sin(beta) * len * 0.35 * sc;
   const cvY = (-mastX(b) + Math.cos(beta) * len * 0.35) * sc;
-  const cdY = -(b.type === 'cata' ? -0.02 : 0.05) * b.L * sc - f.xr * 1.5 * sc;
+  const cdY = -(b.type === 'catamaran' ? -0.02 : 0.05) * b.L * sc - f.xr * 1.5 * sc;
   const mark = (x: number, y: number, col: string, txt: string) => {
     ctx.fillStyle = col;
     ctx.beginPath();
@@ -97,7 +97,7 @@ export function drawPlan(S: Surface, s: Scene): void {
   mark(0, cdY, css.bear, 'CD');
 
   // tendance de route due au poids (gîte + assiette)
-  const n = f.nGite + f.nAssiette;
+  const n = f.nHeel + f.nTrim;
   const mag = clamp(Math.abs(n) / 0.5, 0, 1);
   if (mag > 0.05) {
     const dir = Math.sign(n);

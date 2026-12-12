@@ -33,8 +33,8 @@ ensuite en mode avion. Une nouvelle version se télécharge en arrière-plan et 
 n'importe quel navigateur sans connexion, depuis le disque, une clé USB ou une pièce jointe. On le récupère :
 
 - sur le site : https://clementh.github.io/abalofe/abalofe.html (clic droit → enregistrer) ;
-- ou dans les artefacts de la dernière exécution de la CI (« abalofe-hors-ligne ») ;
-- ou en local avec `npm run build:fichier` (résultat dans `dist-fichier/`).
+- ou dans les artefacts de la dernière exécution de la CI (« abalofe-offline ») ;
+- ou en local avec `npm run build:single` (résultat dans `dist-single/`).
 
 ## Développement
 
@@ -42,12 +42,12 @@ n'importe quel navigateur sans connexion, depuis le disque, une clé USB ou une 
 npm install
 npm run dev        # http://localhost:5173
 npm run check      # typage + lint + tests + build
-npm run build:fichier  # version hors ligne : dist-fichier/abalofe.html
+npm run build:single  # version hors ligne : dist-single/abalofe.html
 npm run test:e2e   # test navigateur
 ```
 
-Le modèle physique est décrit dans [docs/modele.md](docs/modele.md). Les conventions de contribution (humaines et IA)
-sont dans [CLAUDE.md](CLAUDE.md).
+Le modèle physique est décrit dans [docs/model.md](docs/model.md). Les conventions de contribution
+sont dans [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Les caractéristiques des bateaux sont approximatives : les retours de moniteurs sont les bienvenus (ouvrir une issue en
 décrivant le comportement attendu sur l'eau).

@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verifier:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -39,17 +39,17 @@ jobs:
       - name: Version hors ligne (fichier unique) téléchargeable
         uses: actions/upload-artifact@v7
         with:
-          name: abalofe-hors-ligne
-          path: dist-fichier/abalofe.html
+          name: abalofe-offline
+          path: dist-single/abalofe.html
       - name: Joindre le fichier unique au site
-        run: cp dist-fichier/abalofe.html dist/
+        run: cp dist-single/abalofe.html dist/
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         with:
           path: dist
 
-  deployer:
-    needs: verifier
+  deploy:
+    needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
@@ -57,7 +57,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploiement.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deploiement
+      - id: deployment
         uses: actions/deploy-pages@v5

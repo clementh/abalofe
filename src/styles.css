@@ -470,7 +470,7 @@ kbd {
     top: 84px;
   }
 }
-#conseil[aria-pressed='true'] {
+#advice-toggle[aria-pressed='true'] {
   background: var(--acc);
   border-color: var(--acc);
   color: #fff;
@@ -485,7 +485,7 @@ kbd {
 .msg .advice b {
   color: var(--acc);
 }
-.sans-js {
+.no-js {
   max-width: 760px;
   margin: 24px auto;
   padding: 20px 24px;
@@ -493,10 +493,10 @@ kbd {
   border: 2px solid var(--acc);
   border-radius: 14px;
 }
-.sans-js h2 {
+.no-js h2 {
   font-size: 26px;
   margin-bottom: 8px;
 }
-.sans-js li {
+.no-js li {
   margin: 6px 0;
 }

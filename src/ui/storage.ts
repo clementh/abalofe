@@ -24,16 +24,16 @@ export function saveBest(best: Record<string, number>): void {
 const PREF = 'abalofe-prefs';
 
 export interface Prefs {
-  conseil: boolean;
+  advice: boolean;
 }
 
 export function loadPrefs(): Prefs {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(PREF) ?? '{}');
     const o = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
-    return { conseil: o.conseil === true };
+    return { advice: o.advice === true };
   } catch {
-    return { conseil: false };
+    return { advice: false };
   }
 }
 
