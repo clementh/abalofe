@@ -85,3 +85,29 @@ test('mise en page mobile sans débordement horizontal', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('les vecteurs de forces s’affichent d’un bouton (ou de la touche F) sur le plan du bateau', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const bouton = page.locator('#vecteurs');
+  await expect(bouton).toHaveAttribute('aria-pressed', 'false');
+  // les forces de la voile sont dessinées en violet sur le plan : on compte ces pixels
+  const violets = () =>
+    page.evaluate(() => {
+      const cv = document.querySelector<HTMLCanvasElement>('#plan');
+      const d = cv?.getContext('2d')?.getImageData(0, 0, cv.width, cv.height).data;
+      let n = 0;
+      if (d) for (let i = 0; i < d.length; i += 4) if (d[i] === 0xa8 && d[i + 1] === 0x55 && d[i + 2] === 0xf7) n++;
+      return n;
+    });
+  expect(await violets()).toBe(0);
+  await bouton.click();
+  await expect(bouton).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(violets).toBeGreaterThan(50);
+  await page.reload();
+  await expect(page.locator('#vecteurs')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('body').press('f');
+  await expect(page.locator('#vecteurs')).toHaveAttribute('aria-pressed', 'false');
+  expect(errors).toEqual([]);
+});

@@ -25,15 +25,17 @@ const PREF = 'abalofe-prefs';
 
 export interface Prefs {
   conseil: boolean;
+  /** vecteurs de forces sur le plan du bateau */
+  vecteurs: boolean;
 }
 
 export function loadPrefs(): Prefs {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(PREF) ?? '{}');
     const o = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
-    return { conseil: o.conseil === true };
+    return { conseil: o.conseil === true, vecteurs: o.vecteurs === true };
   } catch {
-    return { conseil: false };
+    return { conseil: false, vecteurs: false };
   }
 }
 

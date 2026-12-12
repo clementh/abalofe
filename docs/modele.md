@@ -68,6 +68,23 @@ réponse de 0,35 s.
 Risque calculé au portant sur le **vent réel** (au portant, un cata rapide ramène le vent apparent vers le travers) :
 il croît avec la vitesse et le poids vers l'avant. Au-delà de 1 : enfournement.
 
+## Vecteurs de forces (plan du bateau)
+
+Le bouton **Forces** (touche F) dessine sur le plan du bateau les forces horizontales, calculées par
+`src/game/vecteurs.ts` à partir des grandeurs du modèle. Elles **illustrent** les tendances de route ; le lacet reste
+calculé par les termes `n*` ci-dessus.
+
+- Au **centre vélique** (violet) : propulsion `Fdrive` vers l'avant, force latérale `Fside` sous le vent, et leur
+  somme, la force vélique (tirets).
+- Au **centre de dérive** (vert) : résistance `R` vers l'arrière, et anti-dérive `−Fside` au vent (pas de dérive
+  latérale modélisée : elle équilibre exactement la force latérale).
+- Points d'application : `x_CV = x_mât − 0,16 L` ; `y_CV = hCE sin φ` (la gîte décale la voile sous le vent) ;
+  `x_CD = x_CV + 0,5 (0,04 L + 3 xr)` (le CD suit le centre de gravité, même forme que `n_assiette`).
+- Conséquence, vérifiée par `tests/unit/vecteurs.test.ts` : le couple force latérale / anti-dérive a toujours le signe
+  de `n_assiette` (**poids devant : le CD passe devant le CV, le bateau lofe**), et le couple propulsion /
+  résistance celui de `n_gite` (**gîte sous le vent : la propulsion tire sous le vent de l'axe, le bateau lofe**).
+- Longueur des flèches proportionnelle à la force (échelle fixe par bateau, plafonnée), valeur en newtons affichée.
+
 ## Limites connues
 
 Pas de vagues, de courant ni de dérive latérale ; voile réglée automatiquement ; pas de virement ni d'empannage

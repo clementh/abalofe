@@ -3,6 +3,7 @@
 import type { CrewMember } from '../boats/boats';
 import type { Boat, Forces } from '../physics/model';
 import { clamp, DEG } from '../physics/model';
+import { mastX } from '../game/vecteurs';
 import { crewColor } from './scene';
 
 export function hullPath(ctx: CanvasRenderingContext2D, b: Boat, sc: number): void {
@@ -36,11 +37,6 @@ export function hullPath(ctx: CanvasRenderingContext2D, b: Boat, sc: number): vo
 
 export function trampoline(ctx: CanvasRenderingContext2D, b: Boat, sc: number): void {
   if (b.type === 'cata') ctx.fillRect((-b.B / 2) * sc + 0.2 * sc, -0.1 * b.L * sc, (b.B - 0.4) * sc, 0.32 * b.L * sc);
-}
-
-/** Position du mât depuis le centre (m, vers l'avant). */
-export function mastX(b: Boat): number {
-  return b.type === 'cata' ? 0.08 * b.L : b.id === 'optimist' ? 0.3 * b.L : 0.18 * b.L;
 }
 
 /** Angle de bôme (rad) : réglage automatique selon le vent apparent, plus la part choquée. */

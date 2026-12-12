@@ -35,6 +35,8 @@ export interface Scene {
   reduceMotion: boolean;
   /** positions conseillées (lissées) à afficher, ou null si l'aide est désactivée */
   conseil: Conseil['positions'] | null;
+  /** afficher les vecteurs de forces sur le plan du bateau */
+  vecteurs: boolean;
 }
 
 export interface Surface {
