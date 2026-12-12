@@ -47,7 +47,9 @@ Le sens des dépendances est à sens unique : `ui → render → game → physic
    passent par `textContent`, jamais par `innerHTML`.
 7. Pas de nouvelle dépendance d'exécution sans raison écrite dans la PR. Le jeu doit rester léger et hors ligne :
    aucune ressource chargée depuis Internet (polices embarquées via `@fontsource`, voir `src/fonts.css`) ;
-   `tests/e2e/fichier.spec.ts` le vérifie.
+   `tests/e2e/fichier.spec.ts` le vérifie. Le site est une PWA (`vite.config.ts`, icônes dans `public/`, sources
+   dans `assets-src/`) : tout fichier ajouté au build doit rester dans le précache, `tests/e2e/pwa.spec.ts` vérifie
+   le fonctionnement hors ligne.
 8. Finis toujours par `npm run check` ; pour un changement visible, lance aussi `npm run test:e2e`.
 
 ## Définition de « terminé »
