@@ -60,6 +60,7 @@ export function startApp(): void {
     sea: el<HTMLCanvasElement>('sea'),
     hint: el('hint'),
     conseil: el<HTMLButtonElement>('conseil'),
+    vecteurs: el<HTMLButtonElement>('vecteurs'),
     adviceTxt: el('adviceTxt'),
   };
   const sea = setupSurface(ui.sea);
@@ -116,6 +117,12 @@ export function startApp(): void {
   ui.reset.addEventListener('click', reset);
   ui.overB.addEventListener('click', reset);
   ui.conseil.addEventListener('click', toggleConseil);
+  ui.vecteurs.addEventListener('click', toggleVecteurs);
+  function toggleVecteurs(): void {
+    prefs.vecteurs = !prefs.vecteurs;
+    savePrefs(prefs);
+    ui.vecteurs.setAttribute('aria-pressed', String(prefs.vecteurs));
+  }
   function toggleConseil(): void {
     prefs.conseil = !prefs.conseil;
     savePrefs(prefs);
@@ -237,6 +244,7 @@ export function startApp(): void {
     if (k === 'arrowleft' || k === 'arrowright' || k === 'arrowdown') e.preventDefault();
     if (k === 'p') togglePause();
     if (k === 'c') toggleConseil();
+    if (k === 'f') toggleVecteurs();
     if (k === 'r') reset();
     if (k === 'arrowdown') setRudder(0);
     keys.add(k);
@@ -480,6 +488,7 @@ export function startApp(): void {
         clock,
         reduceMotion,
         conseil,
+        vecteurs: prefs.vecteurs,
       };
       drawSea(sea, scene);
       drawPlan(plan, scene);
@@ -491,5 +500,6 @@ export function startApp(): void {
 
   reset();
   showConseil();
+  ui.vecteurs.setAttribute('aria-pressed', String(prefs.vecteurs));
   requestAnimationFrame(frame);
 }

@@ -95,7 +95,17 @@
       </section>
       <aside class="side">
         <div class="panel">
-          <h3>Plan du bateau <small>glisse les équipiers</small></h3>
+          <h3>
+            Plan du bateau <small>glisse les équipiers</small>
+            <button
+              id="vecteurs"
+              class="mini"
+              aria-pressed="false"
+              title="Afficher les forces sur la voile et sur la coque (touche F)"
+            >
+              Forces
+            </button>
+          </h3>
           <div class="fig plan">
             <canvas id="plan" tabindex="0" aria-label="Plan du bateau, équipage déplaçable"></canvas>
           </div>
@@ -147,7 +157,8 @@
       <p class="keys">
         Clavier : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> (ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)
         déplacent l'équipier sélectionné, <kbd>Tab</kbd> change d'équipier, <kbd>←</kbd> <kbd>→</kbd> barre,
-        <kbd>↓</kbd> barre au centre, <kbd>P</kbd> pause, <kbd>R</kbd> recommencer.
+        <kbd>↓</kbd> barre au centre, <kbd>C</kbd> position conseillée, <kbd>F</kbd> forces, <kbd>P</kbd> pause,
+        <kbd>R</kbd> recommencer.
       </p>
       <p class="keys" id="installer">
         <b>Installer le jeu</b> : sur iPad et iPhone, dans Safari, touche <b>Partager</b> puis « Sur l'écran d'accueil »
