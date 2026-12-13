@@ -6,6 +6,8 @@ Hobie Cat 16.
 
 👉 Jouer : https://clementh.github.io/abalofe/
 
+🧪 Version bêta (branche `beta`, nouveautés en test) : https://clementh.github.io/abalofe/beta/
+
 ## Ce qu'on y apprend
 
 - **Gîte sous le vent → le bateau lofe ; gîte au vent → il abat.**
