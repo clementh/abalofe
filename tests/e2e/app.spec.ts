@@ -111,3 +111,22 @@ test('les vecteurs de forces s’affichent d’un bouton (ou de la touche F) sur
   await expect(page.locator('#forces-toggle')).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
 });
+
+test('sans JavaScript (aperçu, navigateur restreint), la page explique comment jouer', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+  await page.goto('/');
+  const message = page.locator('#no-js');
+  await expect(message).toBeVisible();
+  await expect(message).toContainText('navigateur');
+  // le jeu, inutilisable sans script, n'est pas affiché à moitié
+  await expect(page.locator('main.game')).toBeHidden();
+  await expect(page.locator('.ctl')).toBeHidden();
+  await context.close();
+});
+
+test('avec JavaScript, le message « sans JavaScript » n’apparaît pas', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toHaveText('Abalofe');
+  await expect(page.locator('#no-js')).toHaveCount(0);
+});

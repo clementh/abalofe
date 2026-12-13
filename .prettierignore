@@ -1,6 +1,7 @@
 dist
-dist-single
 node_modules
 package-lock.json
 playwright-report
 test-results
+# document de cadrage de la bêta, conservé tel que validé (tableau non aligné)
+docs/beta/cadrage.md

@@ -12,9 +12,8 @@ affichés, les commentaires et la documentation sont en **français**.
 - `npm run dev` : serveur de développement Vite
 - `npm run check` : typage + lint + tests unitaires + build — **doit passer avant tout commit**
 - `npm test` : tests unitaires (Vitest)
-- `npm run build:single` : version hors ligne en un seul fichier, `dist-single/abalofe.html`
-- `npm run test:e2e` : construit le fichier unique puis lance les tests navigateur (Playwright) ; en local,
-  `CHROME_PATH=/chemin/vers/chrome` si besoin
+- `npm run test:e2e` : tests navigateur (Playwright) sur le build normal, construit puis servi par `vite preview` ;
+  en local, `CHROME_PATH=/chemin/vers/chrome` si besoin
 - `npm run format` : formatage Prettier
 
 ## Branches et publication
@@ -25,6 +24,9 @@ affichés, les commentaires et la documentation sont en **français**.
 GitHub Pages n'accepte qu'un site par dépôt : à chaque push sur `main` ou `beta`, la CI reconstruit les deux branches
 et publie l'ensemble. La bêta est construite avec `ABALOFE_CHANNEL=beta` (titre et nom d'appli « Abalofe bêta »,
 installable à côté de la version stable). Pour essayer ce build en local : `ABALOFE_CHANNEL=beta npm run build`.
+
+Les nouveautés de la bêta (modules « Mettre en application » et « Comprendre », 3D, étapes) sont décrites dans le
+[document de cadrage](docs/beta/cadrage.md) : une branche par étape, une PR vers `beta`.
 
 ## Architecture
 
@@ -39,9 +41,10 @@ src/
   ui/        app.ts (état, commandes, boucle), trackpad.ts, storage.ts (records et préférences locaux)
 tests/
   unit/      règles de voile, défis, fiches bateaux, explications, conseil, vecteurs, vue, trackpad
-  e2e/       navigateur : jeu, fichier unique hors ligne, PWA
+  e2e/       navigateur : jeu, PWA hors ligne, aucune ressource externe
   helpers/   « marins » automatiques utilisés par les tests
 docs/model.md   équations, conventions de signe, hypothèses, limites
+docs/beta/      cadrage de la bêta
 ```
 
 Le sens des dépendances est à sens unique : `ui → render → game → physics → boats`. Rien sous `physics/`, `game/` ou
@@ -61,7 +64,7 @@ Le sens des dépendances est à sens unique : `ui → render → game → physic
    passent par `textContent`, jamais par `innerHTML`.
 7. Pas de nouvelle dépendance d'exécution sans raison écrite dans la PR. Le jeu doit rester léger et hors ligne :
    aucune ressource chargée depuis Internet (polices embarquées via `@fontsource`, voir `src/fonts.css`) ;
-   `tests/e2e/single-file.spec.ts` le vérifie. Le site est une PWA (`vite.config.ts`, icônes dans `public/`, sources
+   `tests/e2e/no-external.spec.ts` le vérifie. Le site est une PWA (`vite.config.ts`, icônes dans `public/`, sources
    dans `assets-src/`) : tout fichier ajouté au build doit rester dans le précache, `tests/e2e/pwa.spec.ts` vérifie
    le fonctionnement hors ligne.
 8. Finis toujours par `npm run check` ; pour un changement visible, lance aussi `npm run test:e2e`.
