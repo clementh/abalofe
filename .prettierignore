@@ -5,3 +5,5 @@ playwright-report
 test-results
 # document de cadrage de la bêta, conservé tel que validé (tableau non aligné)
 docs/beta/cadrage.md
+# fiche de l'étape 1, conservée telle que validée
+docs/beta/etape-1.md

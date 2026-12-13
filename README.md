@@ -10,6 +10,18 @@ Hobie Cat 16.
 
 ## Ce qu'on y apprend
 
+L'accueil propose deux modules ; le bateau choisi est le même dans les deux.
+
+**Comprendre** (version bêta) : l'anatomie de chaque bateau, en vue de dessus et de côté, au près bâbord amures.
+
+- Chaque élément (coque et appendices, mâture, gréement dormant et courant, voilure, accastillage) est cliquable et
+  ouvre sa fiche : à quoi il sert, comment on le règle (**réglage statique** à terre ou **dynamique** en navigation),
+  sa particularité sur ce bateau.
+- « Masquer les noms » remplace les noms par des numéros pour se tester ; « Voir le nom » donne la réponse.
+- Zoom au doigt, à la molette ou aux boutons pour atteindre les petites pièces.
+
+**Mettre en application** : barrer avec son poids.
+
 - **Gîte sous le vent → le bateau lofe ; gîte au vent → il abat.**
 - **Poids devant → le bateau lofe ; poids derrière → il abat.**
 - Un dériveur va le plus vite à plat ; chaque coup de barre freine.
