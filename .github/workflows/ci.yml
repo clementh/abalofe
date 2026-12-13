@@ -32,15 +32,10 @@ jobs:
         run: npm run build
       - name: Navigateur pour les tests de bout en bout
         run: npx playwright install --with-deps chromium
-      - name: Tests de bout en bout (dont le fichier unique hors ligne)
+      - name: Tests de bout en bout (jeu, PWA hors ligne, aucune ressource externe)
         run: npm run test:e2e
         env:
           CI: true
-      - name: Version hors ligne (fichier unique) téléchargeable
-        uses: actions/upload-artifact@v7
-        with:
-          name: abalofe-offline
-          path: dist-single/abalofe.html
 
   # Un seul site GitHub Pages par dépôt : chaque publication reconstruit les deux branches,
   # main à la racine (/abalofe/) et beta dans le sous-dossier (/abalofe/beta/).
@@ -87,8 +82,6 @@ jobs:
         run: |
           npm ci
           npm run build
-          npm run build:single
-          cp dist-single/abalofe.html dist/
       - name: Build de beta (sous-dossier /beta/)
         if: steps.beta.outputs.exists == 'true'
         working-directory: beta
@@ -97,8 +90,6 @@ jobs:
         run: |
           npm ci
           npm run build
-          npm run build:single
-          cp dist-single/abalofe.html dist/
       - name: Assemblage du site
         run: |
           mkdir site

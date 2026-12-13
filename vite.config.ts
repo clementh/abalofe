@@ -47,8 +47,6 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
-        // le fichier unique hors ligne est servi à part, sans passer par le cache de l'appli
-        globIgnores: ['abalofe.html'],
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
         // Le service worker de la version stable couvre aussi /beta/ : sans cette exclusion, il servirait

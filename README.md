@@ -29,27 +29,18 @@ Le site est une application installable (PWA) :
 Ouvrir l'appli installée une première fois avec du réseau : tout le jeu est alors mis en cache et il fonctionne
 ensuite en mode avion. Une nouvelle version se télécharge en arrière-plan et s'applique à l'ouverture suivante.
 
-## Version hors ligne en un seul fichier
-
-`abalofe.html` contient tout le jeu (code, styles, polices) dans un seul fichier de 200 Ko : il s'ouvre dans
-n'importe quel navigateur sans connexion, depuis le disque, une clé USB ou une pièce jointe. On le récupère :
-
-- sur le site : https://clementh.github.io/abalofe/abalofe.html (clic droit → enregistrer) ;
-- ou dans les artefacts de la dernière exécution de la CI (« abalofe-offline ») ;
-- ou en local avec `npm run build:single` (résultat dans `dist-single/`).
-
 ## Développement
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
 npm run check      # typage + lint + tests + build
-npm run build:single  # version hors ligne : dist-single/abalofe.html
-npm run test:e2e   # test navigateur
+npm run test:e2e   # tests navigateur (sur le build normal, servi par vite preview)
 ```
 
 Le modèle physique est décrit dans [docs/model.md](docs/model.md). Les conventions de contribution
-sont dans [CONTRIBUTING.md](CONTRIBUTING.md).
+sont dans [CONTRIBUTING.md](CONTRIBUTING.md). Les nouveautés de la bêta suivent le
+[document de cadrage](docs/beta/cadrage.md).
 
 Les caractéristiques des bateaux sont approximatives : les retours de moniteurs sont les bienvenus (ouvrir une issue en
 décrivant le comportement attendu sur l'eau).
