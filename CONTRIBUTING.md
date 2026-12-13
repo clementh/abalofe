@@ -17,6 +17,15 @@ affichés, les commentaires et la documentation sont en **français**.
   `CHROME_PATH=/chemin/vers/chrome` si besoin
 - `npm run format` : formatage Prettier
 
+## Branches et publication
+
+- `main` : version stable, publiée à la racine du site (https://clementh.github.io/abalofe/).
+- `beta` : nouveautés à faire tester, publiée dans `/beta/` (https://clementh.github.io/abalofe/beta/).
+
+GitHub Pages n'accepte qu'un site par dépôt : à chaque push sur `main` ou `beta`, la CI reconstruit les deux branches
+et publie l'ensemble. La bêta est construite avec `ABALOFE_CHANNEL=beta` (titre et nom d'appli « Abalofe bêta »,
+installable à côté de la version stable). Pour essayer ce build en local : `ABALOFE_CHANNEL=beta npm run build`.
+
 ## Architecture
 
 ```

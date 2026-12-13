@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
   pull_request:
 
 permissions:
@@ -41,23 +41,71 @@ jobs:
         with:
           name: abalofe-offline
           path: dist-single/abalofe.html
-      - name: Joindre le fichier unique au site
-        run: cp dist-single/abalofe.html dist/
-      - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        with:
-          path: dist
 
+  # Un seul site GitHub Pages par dépôt : chaque publication reconstruit les deux branches,
+  # main à la racine (/abalofe/) et beta dans le sous-dossier (/abalofe/beta/).
   deploy:
     needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta')
     runs-on: ubuntu-latest
+    # publications l'une après l'autre : la dernière part toujours de l'état à jour des deux branches
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Code de main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: main
+      - name: Présence de la branche beta
+        id: beta
+        run: |
+          if git -C main ls-remote --exit-code --heads origin beta > /dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Code de beta
+        if: steps.beta.outputs.exists == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: beta
+          path: beta
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - name: Build de main (racine du site)
+        working-directory: main
+        run: |
+          npm ci
+          npm run build
+          npm run build:single
+          cp dist-single/abalofe.html dist/
+      - name: Build de beta (sous-dossier /beta/)
+        if: steps.beta.outputs.exists == 'true'
+        working-directory: beta
+        env:
+          ABALOFE_CHANNEL: beta
+        run: |
+          npm ci
+          npm run build
+          npm run build:single
+          cp dist-single/abalofe.html dist/
+      - name: Assemblage du site
+        run: |
+          mkdir site
+          cp -r main/dist/. site/
+          if [ -d beta/dist ]; then cp -r beta/dist site/beta; fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v5
