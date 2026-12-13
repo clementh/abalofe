@@ -87,8 +87,6 @@ jobs:
         run: |
           npm ci
           npm run build
-          npm run build:single
-          cp dist-single/abalofe.html dist/
       - name: Build de beta (sous-dossier /beta/)
         if: steps.beta.outputs.exists == 'true'
         working-directory: beta
@@ -97,8 +95,6 @@ jobs:
         run: |
           npm ci
           npm run build
-          npm run build:single
-          cp dist-single/abalofe.html dist/
       - name: Assemblage du site
         run: |
           mkdir site
