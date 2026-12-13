@@ -50,6 +50,8 @@ test('chargement et partie sans aucune requête vers un autre hôte que le serve
 
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText('Abalofe');
+  // accueil, puis le jeu
+  await page.locator('#tile-play').click();
   await expect(page.locator('#hud')).toContainText('nd');
   await expect(page.locator('#boats button')).toHaveCount(5);
   // le service worker s'installe et précharge le jeu : ces requêtes doivent aussi rester locales
@@ -76,6 +78,16 @@ test('chargement et partie sans aucune requête vers un autre hôte que le serve
   await page.selectOption('#mode', 'slalom');
   await expect(page.locator('#hud')).toContainText('bouées');
   await page.waitForTimeout(500);
+
+  // le module Comprendre : schémas, fiches, deux vues, noms masqués
+  await page.locator('#home-button').click();
+  await page.locator('#tile-understand').click();
+  await page.locator('#legend button.name[data-id="boom"]').click();
+  await expect(page.locator('#sheet-name')).toHaveText('Bôme');
+  await page.locator('#views button[data-view="side"]').click();
+  await page.locator('#hide-names').check();
+  await page.locator('#zoom-in').click();
+  await page.waitForTimeout(300);
 
   // les polices embarquées se chargent depuis le serveur local (le navigateur ne les charge qu'à la demande :
   // on force le chargement)

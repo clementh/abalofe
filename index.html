@@ -17,8 +17,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <noscript>
       <style>
-        body main.game,
-        body .top .ctl {
+        body main,
+        body .top .ctl,
+        body #home-button {
           display: none;
         }
       </style>
@@ -26,21 +27,40 @@
   </head>
   <body>
     <header class="top">
-      <div>
-        <h1>Abalofe</h1>
-        <p>Apprendre à barrer avec son poids : déplace l'équipage, observe la gîte, l'assiette et la route.</p>
+      <div class="brand">
+        <button id="home-button" class="home-button" aria-current="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
+              d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+          </svg>
+          Accueil
+        </button>
+        <div>
+          <h1>Abalofe</h1>
+          <p id="tagline">
+            Apprendre à barrer avec son poids : déplace l'équipage, observe la gîte, l'assiette et la route.
+          </p>
+        </div>
       </div>
-      <div class="ctl">
+      <div class="ctl" id="ctl">
         <div class="seg" id="boats" role="radiogroup" aria-label="Support"></div>
-        <label
-          >Mode
-          <select id="mode"></select
-        ></label>
-        <label
-          >Vent <input type="range" id="tws" min="3" max="25" step="1" value="10" /><output id="twsO"
-            >10 nd</output
-          ></label
-        >
+        <div class="play-ctl" id="play-ctl">
+          <label
+            >Mode
+            <select id="mode"></select
+          ></label>
+          <label
+            >Vent <input type="range" id="tws" min="3" max="25" step="1" value="10" /><output id="twsO"
+              >10 nd</output
+            ></label
+          >
+        </div>
+        <div class="seg" id="views" role="radiogroup" aria-label="Vue du schéma" hidden></div>
       </div>
     </header>
     <noscript>
@@ -53,7 +73,46 @@
         <p>Active JavaScript, ou ouvre cette page dans un navigateur : Chrome, Firefox, Edge ou Safari.</p>
       </div>
     </noscript>
-    <main class="game">
+    <main class="home" id="home" hidden>
+      <h2>Que veux-tu faire ?</h2>
+      <div class="tiles">
+        <button class="tile" id="tile-play" data-module="play">
+          <svg class="tile-art" viewBox="0 0 120 80" aria-hidden="true">
+            <rect width="120" height="80" rx="10" fill="#1d8c9e" />
+            <path d="M48 70 Q46 40 60 12 Q74 40 72 70 Z" fill="#fff" stroke="#0b2a33" stroke-width="2" />
+            <path d="M60 30 L84 58" stroke="#1d3550" stroke-width="4" stroke-linecap="round" />
+            <circle cx="52" cy="52" r="6" fill="#ffc928" stroke="#0b2a33" stroke-width="2" />
+            <path d="M22 62 q10 -14 22 -6" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 4" />
+            <circle cx="100" cy="20" r="6" fill="#ff6a1f" />
+          </svg>
+          <span class="tile-t">Mettre en application</span>
+          <span class="tile-p">Barre avec ton poids : gîte, assiette, défis sans safran.</span>
+          <span class="tile-last" hidden>Dernier ouvert</span>
+        </button>
+        <button class="tile" id="tile-understand" data-module="understand">
+          <svg class="tile-art" viewBox="0 0 120 80" aria-hidden="true">
+            <rect width="120" height="80" rx="10" fill="#eef5f5" />
+            <path d="M24 60 h70 l-8 10 h-56 z" fill="#2563a8" fill-opacity=".2" stroke="#2563a8" stroke-width="2" />
+            <path d="M52 8 v52" stroke="#8b5a2b" stroke-width="3" />
+            <path d="M54 10 L54 54 L88 54 Z" fill="#0b7f73" fill-opacity=".25" stroke="#0b7f73" stroke-width="2" />
+            <path d="M54 54 h36" stroke="#8b5a2b" stroke-width="3" />
+            <path d="M72 30 L100 18" stroke="#4b6870" stroke-width="1.5" />
+            <rect x="96" y="11" width="18" height="12" rx="3" fill="#fff" stroke="#0b7f73" stroke-width="1.5" />
+            <path d="M40 40 L16 30" stroke="#4b6870" stroke-width="1.5" />
+            <rect x="6" y="23" width="18" height="12" rx="3" fill="#fff" stroke="#8b5a2b" stroke-width="1.5" />
+          </svg>
+          <span class="tile-t">Comprendre</span>
+          <span class="tile-p">L'anatomie de ton bateau : chaque pièce, à quoi elle sert, comment on la règle.</span>
+          <span class="tile-last" hidden>Dernier ouvert</span>
+        </button>
+      </div>
+      <p class="keys">
+        <b>Installer l'appli</b> : sur iPad et iPhone, dans Safari, touche <b>Partager</b> puis « Sur l'écran d'accueil
+        » ; sur Android, menu ⋮ puis « Installer l'application ». Ouvre-la une première fois avec du réseau : elle
+        fonctionne ensuite hors ligne.
+      </p>
+    </main>
+    <main class="game" hidden>
       <section>
         <div class="fig sea">
           <canvas
@@ -113,7 +172,35 @@
         </div>
       </aside>
     </main>
-    <section class="rules">
+    <main class="understand" id="understand" hidden>
+      <section class="dia-col">
+        <div class="dia-tools">
+          <label class="check"><input type="checkbox" id="hide-names" /> Masquer les noms</label>
+          <p class="dia-caption">Au près bâbord amures, vent de bâbord.</p>
+        </div>
+        <div class="fig diagram">
+          <svg id="diagram" role="group" aria-label="Schéma du bateau" data-zoom="1"></svg>
+          <div class="zoom" role="group" aria-label="Zoom du schéma">
+            <button id="zoom-out" aria-label="Dézoomer" title="Dézoomer">−</button>
+            <button id="zoom-in" aria-label="Zoomer" title="Zoomer">+</button>
+            <button id="zoom-reset" aria-label="Recentrer le schéma" title="Recentrer le schéma">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p class="note">
+          Schémas et fiches à valider par un moniteur. Pince ou utilise la molette pour zoomer, glisse pour déplacer le
+          schéma. En pointillé : ce qui est caché dans cette vue (sous l'eau, sous le pont, derrière la voile).
+        </p>
+      </section>
+      <aside class="side">
+        <div class="panel sheet" id="sheet" aria-live="polite"></div>
+        <div class="panel legend" id="legend"></div>
+      </aside>
+    </main>
+    <section class="rules" hidden>
       <h2>Les règles à retenir</h2>
       <div class="cards">
         <div>

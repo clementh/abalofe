@@ -1,5 +1,5 @@
 import './fonts.css';
 import './styles.css';
-import { startApp } from './ui/app';
+import { startShell } from './ui/shell';
 
-startApp();
+startShell();

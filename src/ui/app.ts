@@ -1,5 +1,5 @@
 // Contrôleur de l'application : état du jeu, commandes (souris, tactile, clavier) et boucle d'animation.
-import { BOAT_IDS, BOATS, type BoatId, type CrewMember } from '../boats/boats';
+import type { BoatId, CrewMember } from '../boats/boats';
 import { advise } from '../game/advice';
 import { capsizeTitle, explain, explainCapsize } from '../game/explain';
 import { makeBuoys, MODE_IDS, MODES, HELM_PENALTY, score, type Buoy, type ModeId } from '../game/modes';
@@ -7,6 +7,7 @@ import { clamp, DEG, KN, newState, prepare, step, type Boat, type State } from '
 import { drawPlan, planGeom, planToBoat } from '../render/plan';
 import { readPalette, setupSurface, crewColor, type Palette, type Scene } from '../render/scene';
 import { drawSea } from '../render/sea';
+import { h, el } from './dom';
 import { loadBest, loadPrefs, saveBest, savePrefs } from './storage';
 import { moveCrew, trackpadGain } from './trackpad';
 
@@ -18,27 +19,15 @@ const TENDENCY_ROWS = [
   ['Total', null],
 ] as const;
 
-/** Crée un élément ; les enfants texte passent par des nœuds texte (jamais interprétés comme HTML). */
-function h<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string> = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  e.append(...children);
-  return e;
+/** Commandes du jeu vues depuis l'application : bateau partagé avec « Comprendre », mise en pause hors du module. */
+export interface GameController {
+  setBoat(id: BoatId): void;
+  /** le jeu n'avance, ne se dessine et n'écoute le clavier que lorsqu'il est affiché */
+  setActive(active: boolean): void;
 }
 
-function el<T extends HTMLElement = HTMLElement>(id: string): T {
-  const e = document.getElementById(id);
-  if (!e) throw new Error(`Élément #${id} introuvable`);
-  return e as T;
-}
-
-export function startApp(): void {
+export function startApp(initialBoat: BoatId = 'optimist'): GameController {
   const ui = {
-    boats: el('boats'),
     mode: el<HTMLSelectElement>('mode'),
     tws: el<HTMLInputElement>('tws'),
     twsO: el('twsO'),
@@ -71,7 +60,8 @@ export function startApp(): void {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- état ----------
-  let boatId: BoatId = 'optimist';
+  let boatId: BoatId = initialBoat;
+  let active = false;
   let modeId: ModeId = 'free';
   let tws = 10;
   let b: Boat = prepare(boatId);
@@ -93,18 +83,6 @@ export function startApp(): void {
   let ghosts: { x: number; y: number }[] | null = null;
 
   // ---------- contrôles ----------
-  ui.boats.replaceChildren(
-    ...BOAT_IDS.map((id) =>
-      h('button', { role: 'radio', 'data-id': id, 'aria-checked': String(id === boatId) }, BOATS[id].name),
-    ),
-  );
-  ui.boats.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest('button');
-    if (!btn?.dataset.id) return;
-    boatId = btn.dataset.id as BoatId;
-    for (const x of ui.boats.children) x.setAttribute('aria-checked', String(x === btn));
-    reset();
-  });
   ui.mode.replaceChildren(...MODE_IDS.map((id) => h('option', { value: id }, MODES[id].name)));
   ui.mode.addEventListener('change', () => {
     modeId = ui.mode.value as ModeId;
@@ -233,6 +211,7 @@ export function startApp(): void {
 
   // ---------- clavier ----------
   window.addEventListener('keydown', (e) => {
+    if (!active) return;
     const target = e.target as HTMLElement;
     if (target.tagName === 'SELECT') return;
     const k = e.key.toLowerCase();
@@ -445,7 +424,12 @@ export function startApp(): void {
   let acc = 0;
   let clock = 0;
   let cssT = 1;
+  let running = false;
   function frame(now: number): void {
+    if (!active) {
+      running = false;
+      return;
+    }
     const el = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (!paused) clock += el;
@@ -499,5 +483,24 @@ export function startApp(): void {
   reset();
   showAdvice();
   ui.forcesToggle.setAttribute('aria-pressed', String(prefs.forceVectors));
-  requestAnimationFrame(frame);
+
+  return {
+    setBoat(id) {
+      if (id === boatId) return;
+      boatId = id;
+      reset();
+    },
+    setActive(on) {
+      active = on;
+      if (!on) {
+        keys.clear();
+        pads.clear();
+        return;
+      }
+      if (running) return;
+      running = true;
+      last = performance.now();
+      requestAnimationFrame(frame);
+    },
+  };
 }
