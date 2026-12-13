@@ -14,8 +14,8 @@ export default tseslint.config(
     },
   },
   {
-    // Le modèle physique reste pur : aucun accès au DOM.
-    files: ['src/physics/**/*.ts', 'src/boats/**/*.ts', 'src/game/**/*.ts'],
+    // Le modèle physique et les données d'anatomie restent purs : aucun accès au DOM.
+    files: ['src/physics/**/*.ts', 'src/boats/**/*.ts', 'src/game/**/*.ts', 'src/anatomy/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', 'document', 'window', 'localStorage', 'requestAnimationFrame'],
     },
