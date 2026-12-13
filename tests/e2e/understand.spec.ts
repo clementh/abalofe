@@ -200,6 +200,7 @@ test('le bateau choisi est partagé entre les deux modules et mémorisé avec le
   await page.locator('#boats button', { hasText: 'ILCA' }).click();
   await page.locator('#home-button').click();
   await page.locator('#tile-understand').click();
+  await expect(page.locator('#understand')).toBeVisible();
   await expect(page.locator('#legend')).toContainText('Traveller');
   await expect(page.locator('#legend')).not.toContainText('Trampoline');
 
@@ -254,6 +255,7 @@ test('dans Comprendre, le jeu est en pause et ses raccourcis clavier ne s’appl
   await page.locator('body').press('f');
   await page.locator('#home-button').click();
   await page.locator('#tile-play').click();
+  await expect(page.locator('main.game')).toBeVisible();
   await expect(page.locator('#advice-toggle')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#forces-toggle')).toHaveAttribute('aria-pressed', 'false');
   // de retour dans le jeu, les raccourcis fonctionnent

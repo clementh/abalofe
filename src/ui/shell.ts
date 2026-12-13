@@ -104,9 +104,10 @@ export function startShell(): void {
     understand.setActive(screen === 'understand');
   }
 
+  // l'écran change tout de suite ; l'adresse suit (le « hashchange » qui en découle réaffiche le même écran)
   function go(screen: Screen): void {
+    show(screen);
     if (location.hash !== HASH[screen]) location.hash = HASH[screen];
-    else show(screen);
   }
 
   ui.homeButton.addEventListener('click', () => go('home'));
