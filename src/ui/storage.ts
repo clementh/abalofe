@@ -1,4 +1,6 @@
 // Records locaux (un navigateur, un joueur). Le stockage peut être indisponible : on ne plante jamais.
+import { BOAT_IDS, type BoatId } from '../boats/boats';
+
 const KEY = 'abalofe-records';
 
 export function loadBest(): Record<string, number> {
@@ -44,5 +46,43 @@ export function savePrefs(p: Prefs): void {
     localStorage.setItem(PREF, JSON.stringify(p));
   } catch {
     // préférence non mémorisée : sans conséquence
+  }
+}
+
+// Navigation : dernier module ouvert, bateau choisi (partagé par les deux modules) et vue du schéma.
+const NAV = 'abalofe-nav';
+
+export type ModuleId = 'play' | 'understand';
+export type DiagramView = 'top' | 'side';
+
+export interface Nav {
+  module: ModuleId | null;
+  boat: BoatId;
+  view: DiagramView;
+}
+
+/** Lit une navigation mémorisée ; toute valeur inattendue est remplacée par la valeur par défaut. */
+export function parseNav(v: unknown): Nav {
+  const o = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
+  return {
+    module: o.module === 'play' || o.module === 'understand' ? o.module : null,
+    boat: typeof o.boat === 'string' && (BOAT_IDS as string[]).includes(o.boat) ? (o.boat as BoatId) : 'optimist',
+    view: o.view === 'side' ? 'side' : 'top',
+  };
+}
+
+export function loadNav(): Nav {
+  try {
+    return parseNav(JSON.parse(localStorage.getItem(NAV) ?? '{}'));
+  } catch {
+    return parseNav({});
+  }
+}
+
+export function saveNav(n: Nav): void {
+  try {
+    localStorage.setItem(NAV, JSON.stringify(n));
+  } catch {
+    // navigation non mémorisée : sans conséquence
   }
 }

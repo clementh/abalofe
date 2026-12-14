@@ -45,7 +45,7 @@ test('balises pour l’écran d’accueil d’iPad et d’iPhone', async ({ page
 test('après une première visite, le jeu se recharge et fonctionne hors ligne', async ({ page, context }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/#appliquer');
   // le service worker s'installe et met tout le jeu en cache
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -63,6 +63,19 @@ test('après une première visite, le jeu se recharge et fonctionne hors ligne',
     return headingFonts[0]?.status;
   });
   expect(fonts).toBe('loaded');
+
+  // l'accueil et le module Comprendre fonctionnent aussi hors ligne
+  await page.locator('#home-button').click();
+  await expect(page.locator('#home .tile')).toHaveCount(2);
+  await page.locator('#tile-understand').click();
+  await expect(page.locator('#understand')).toBeVisible();
+  expect(await page.locator('#diagram .el').count()).toBeGreaterThan(25);
+  await page.locator('#legend button.name[data-id="mast"]').click();
+  await expect(page.locator('#sheet-name')).toHaveText('Mât');
+  await page.locator('#views button[data-view="side"]').click();
+  await expect(page.locator('#diagram')).toHaveAttribute('aria-label', /de côté/);
+  await page.goto('/#comprendre');
+  await expect(page.locator('#understand')).toBeVisible();
   await context.setOffline(false);
   expect(errors).toEqual([]);
 });

@@ -36,19 +36,33 @@ src/
   physics/   model.ts : modèle pur, sans DOM, entièrement testable en Node
   game/      modes et défis (modes.ts), explications (explain.ts), position conseillée (advice.ts),
              vecteurs de forces (vectors.ts) — sans DOM
+  anatomy/   module « Comprendre », données pures sans DOM : familles (families.ts), fiches communes
+             (catalogue.ts), gabarits de dessin (dinghy.ts, catamaran.ts, sail.ts, geometry.ts),
+             particularités de chaque bateau (boats/*.ts), assemblage et validation (anatomy.ts), noms masqués (mask.ts)
   render/    dessin canevas : sea.ts (plan d'eau), plan.ts (plan du bateau), instruments.ts, shapes.ts,
-             view.ts (repère cap en haut), scene.ts (types partagés)
-  ui/        app.ts (état, commandes, boucle), trackpad.ts, storage.ts (records et préférences locaux)
+             view.ts (repère cap en haut), scene.ts (types partagés) ;
+             schémas SVG de « Comprendre » : diagram.ts, diagram-geometry.ts, labels.ts (étiquettes),
+             viewport.ts (zoom et déplacement)
+  ui/        shell.ts (accueil, bouton Accueil, bateau partagé, adresse #appliquer / #comprendre),
+             app.ts (jeu : état, commandes, boucle), understand.ts (module Comprendre), trackpad.ts,
+             storage.ts (records, préférences et navigation locaux), dom.ts
 tests/
-  unit/      règles de voile, défis, fiches bateaux, explications, conseil, vecteurs, vue, trackpad
-  e2e/       navigateur : jeu, PWA hors ligne, aucune ressource externe
+  unit/      règles de voile, défis, fiches bateaux, anatomie, schémas, explications, conseil, vecteurs, vue,
+             trackpad, navigation mémorisée
+  e2e/       navigateur : jeu, module Comprendre, PWA hors ligne, aucune ressource externe
   helpers/   « marins » automatiques utilisés par les tests
 docs/model.md   équations, conventions de signe, hypothèses, limites
-docs/beta/      cadrage de la bêta
+docs/beta/      cadrage de la bêta et fiches validées de chaque étape
 ```
 
-Le sens des dépendances est à sens unique : `ui → render → game → physics → boats`. Rien sous `physics/`, `game/` ou
-`boats/` n'accède au DOM (ESLint le vérifie).
+Le sens des dépendances est à sens unique : `ui → render → game → physics → boats`, et pour le module « Comprendre »
+`ui → render → anatomy → boats`. Rien sous `physics/`, `game/`, `anatomy/` ou `boats/` n'accède au DOM (ESLint le
+vérifie).
+
+Un élément d'anatomie a un identifiant anglais, un nom français unique sur le bateau, une famille, un rôle, un réglage
+éventuel (`static` ou `dynamic`), une particularité éventuelle et un dessin dans chaque vue (`hidden` : dessiné en
+pointillé). `validateAnatomy` le vérifie au chargement ; les textes portent `toValidate: true` tant qu'un moniteur ne
+les a pas relus.
 
 ## Règles
 

@@ -8,7 +8,7 @@ test('chargement, supports, modes et équipage sans erreur', async ({ page }) =>
     if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)|Failed to load resource/.test(m.text()))
       errors.push(m.text());
   });
-  await page.goto('/');
+  await page.goto('/#appliquer');
   await expect(page.locator('h1')).toHaveText('Abalofe');
   await expect(page.locator('#hud')).toContainText('nd');
 
@@ -38,7 +38,7 @@ test('chargement, supports, modes et équipage sans erreur', async ({ page }) =>
 });
 
 test('le plan d’eau sert de trackpad pour déplacer l’équipier', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#appliquer');
   const helmsman = page.locator('#crewCtl button[data-i="0"]');
   await expect(helmsman).toHaveAttribute('data-x', /.+/);
   const x0 = Number(await helmsman.getAttribute('data-x'));
@@ -62,7 +62,7 @@ test('le plan d’eau sert de trackpad pour déplacer l’équipier', async ({ p
 });
 
 test('la position conseillée s’active et se désactive d’un bouton (ou de la touche C)', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#appliquer');
   const button = page.locator('#advice-toggle');
   const adviceText = page.locator('#adviceTxt');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -81,15 +81,19 @@ test('la position conseillée s’active et se désactive d’un bouton (ou de l
 
 test('mise en page mobile sans débordement horizontal', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  await page.goto('/');
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  // le jeu, l'accueil et le module Comprendre
+  for (const screen of ['#appliquer', '#accueil', '#comprendre']) {
+    await page.goto(`/${screen}`);
+    await page.waitForTimeout(200);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, screen).toBeLessThanOrEqual(0);
+  }
 });
 
 test('les vecteurs de forces s’affichent d’un bouton (ou de la touche F) sur le plan du bateau', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/#appliquer');
   const button = page.locator('#forces-toggle');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   // les forces de la voile sont dessinées en violet sur le plan : on compte ces pixels
@@ -122,6 +126,8 @@ test('sans JavaScript (aperçu, navigateur restreint), la page explique comment 
   // le jeu, inutilisable sans script, n'est pas affiché à moitié
   await expect(page.locator('main.game')).toBeHidden();
   await expect(page.locator('.ctl')).toBeHidden();
+  await expect(page.locator('#home')).toBeHidden();
+  await expect(page.locator('#understand')).toBeHidden();
   await context.close();
 });
 
