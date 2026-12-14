@@ -28,4 +28,7 @@ en attendant, les fiches portent la mention « à valider par un moniteur ».
 - RS Feva : haubans réglés par des ridoirs « à trous » ; bout-dehors qui sort en hissant le gennaker ; ouverture de la
   chaussette sur le pont avant.
 - Hobie Cat 16 : dessin du limiteur de rotation de mât approximatif.
+- Hobie Cat 14 et 16 : bout du fil de trapèze dessiné comme un **mousqueton** qui s'accroche au crochet du harnais
+  (demande de Clément, pour le distinguer d'un hauban). Sur beaucoup de bateaux, le fil se termine plutôt par une
+  poignée et un anneau réglable que le crochet du harnais vient prendre : terme et dessin à confirmer.
 - Cotes de dessin (mât, bôme, dérive) plausibles mais approximatives ; longueurs et largeurs tirées de `boats.json`.

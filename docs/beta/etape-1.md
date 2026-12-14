@@ -22,6 +22,28 @@ Fiche de comportement attendu, à valider par Clément avant le code.
 - Zoom (pincer, molette, boutons + / −) et déplacement du schéma, pour atteindre les petits éléments (manilles,
   taquets).
 
+**Outils : Pointeur et Main** (ajoutés après l'étape 2, communs aux schémas et à la vue 3D)
+- Au-dessus de la vue, deux boutons exclusifs avec icône et libellé : **Pointeur** (par défaut) et **Main**. Le choix
+  est mémorisé sur l'appareil. Raccourcis : **V** pour le Pointeur, **H** pour la Main, indiqués dans l'infobulle des
+  boutons ; **maintenir la barre d'espace** passe en Main le temps d'un glissé, comme dans les logiciels de dessin
+  (sauf dans un champ de saisie, ou quand un bouton a le focus et que la souris n'est pas sur la vue : Espace
+  actionne alors le bouton).
+- **Pointeur** : curseur en viseur au-dessus du dessin. Un clic (ou un toucher) ouvre la fiche de l'élément visé ;
+  glisser ne déplace pas la vue. Au survol (souris), l'élément visé est entouré et son nom s'affiche discrètement à côté
+  du curseur ; en mode « Masquer les noms », il est entouré mais son nom n'est pas affiché.
+- **Viser juste** : les éléments fins (câbles, écoutes, drisses, espars, petites pièces) se visent à quelques pixels
+  près (8 px à la souris, 16 px au doigt) et passent devant la voile, la coque ou le pont sous le pointeur. Entre deux
+  éléments fins, celui qui est exactement sous le pointeur l'emporte, sinon le plus proche ; à égalité, celui dessiné
+  par-dessus, puis le plus fin.
+- **Main** : curseur en main ouverte, fermée pendant le glissé. Glisser déplace le schéma. Un clic sans glisser ouvre
+  quand même la fiche de l'élément visé : c'était le comportement d'avant, et un clic qui ne fait rien passerait pour
+  une panne.
+- Dans les deux outils, la molette et le pincement zooment. Au doigt : en Pointeur, un doigt touche et sélectionne,
+  deux doigts pincent et déplacent le schéma ; en Main, un doigt déplace le schéma.
+- **Mousquetons** : sur les Hobie Cat 14 et 16, chaque fil de trapèze se termine par un mousqueton dessiné à son bout
+  bas (assez grand pour se voir sans zoomer), ce qui le distingue des haubans ; il fait partie de l'élément « Trapèze »
+  (un clic dessus ouvre sa fiche), dont la fiche le mentionne.
+
 **Cliquer**
 - Cliquer sur un élément du schéma ou sur son nom dans la légende le met en surbrillance (sur le schéma et dans la
   légende) et ouvre sa **fiche**.
