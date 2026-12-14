@@ -51,11 +51,12 @@ export function savePrefs(p: Prefs): void {
   }
 }
 
-// Navigation : dernier module ouvert, bateau choisi (partagé par les deux modules) et vue du schéma.
+// Navigation : dernier module ouvert, bateau choisi (partagé par les deux modules) et vue (schémas ou 3D).
 const NAV = 'abalofe-nav';
 
 export type ModuleId = 'play' | 'understand';
-export type DiagramView = 'top' | 'side';
+/** vue du module Comprendre : schéma de dessus, de côté, ou vue 3D */
+export type DiagramView = 'top' | 'side' | '3d';
 
 export interface Nav {
   module: ModuleId | null;
@@ -69,7 +70,7 @@ export function parseNav(v: unknown): Nav {
   return {
     module: o.module === 'play' || o.module === 'understand' ? o.module : null,
     boat: typeof o.boat === 'string' && (BOAT_IDS as string[]).includes(o.boat) ? (o.boat as BoatId) : 'optimist',
-    view: o.view === 'side' ? 'side' : 'top',
+    view: o.view === 'side' || o.view === '3d' ? o.view : 'top',
   };
 }
 

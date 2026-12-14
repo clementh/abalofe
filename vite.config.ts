@@ -17,6 +17,11 @@ const channelTitle: Plugin = {
 // base relative : le même build fonctionne sur GitHub Pages (/abalofe/ et /abalofe/beta/) et en local.
 export default defineConfig({
   base: './',
+  build: {
+    // la vue 3D (three.js, environ 550 ko, 140 ko compressés) forme un morceau à part, chargé à son ouverture
+    // seulement : le seuil d'alerte est relevé pour ce seul morceau, le reste du jeu fait 110 ko
+    chunkSizeWarningLimit: 600,
+  },
   plugins: [
     channelTitle,
     // Mode PWA : installable sur l'écran d'accueil et jouable hors ligne après une première visite.

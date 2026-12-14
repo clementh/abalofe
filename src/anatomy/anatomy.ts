@@ -36,7 +36,8 @@ export function assemble(boatId: BoatId, src: BoatSource): BoatAnatomy {
       name: it.name ?? def.name,
       family: def.family,
       role: it.role ?? def.role,
-      views: it.geo,
+      views: { top: it.geo.top, side: it.geo.side },
+      model: it.geo.model,
       toValidate: true,
     };
     if (setting) e.setting = setting;
@@ -76,9 +77,34 @@ function validateShape(s: unknown, where: string): void {
   } else fail(`${where} : type de forme inconnu (${String(o.kind)})`);
 }
 
+function validateSolid(s: unknown, where: string): void {
+  if (typeof s !== 'object' || s === null) fail(`${where} : volume 3D absent`);
+  const o = s as Record<string, unknown>;
+  const p3 = (p: unknown) => {
+    if (!Array.isArray(p) || p.length !== 3 || !p.every((v) => typeof v === 'number' && Number.isFinite(v)))
+      fail(`${where} : point 3D invalide`);
+  };
+  if (o.kind === 'ball') {
+    p3(o.at);
+    if (typeof o.r !== 'number' || !(o.r > 0)) fail(`${where} : rayon 3D invalide`);
+  } else if (o.kind === 'tube') {
+    if (!Array.isArray(o.points) || o.points.length < 2) fail(`${where} : tube 3D d'au moins 2 points`);
+    (o.points as unknown[]).forEach(p3);
+    if (o.r !== undefined && (typeof o.r !== 'number' || !(o.r > 0))) fail(`${where} : rayon 3D invalide`);
+  } else if (o.kind === 'mesh') {
+    if (!Array.isArray(o.vertices) || o.vertices.length < 3) fail(`${where} : maillage 3D sans sommets`);
+    (o.vertices as unknown[]).forEach(p3);
+    const n = (o.vertices as unknown[]).length;
+    if (!Array.isArray(o.faces) || o.faces.length === 0) fail(`${where} : maillage 3D sans faces`);
+    for (const f of o.faces as unknown[])
+      if (!Array.isArray(f) || f.length !== 3 || !f.every((i) => Number.isInteger(i) && i >= 0 && i < n))
+        fail(`${where} : face 3D invalide`);
+  } else fail(`${where} : type de volume 3D inconnu (${String(o.kind)})`);
+}
+
 /**
- * Vérifie l'anatomie d'un bateau : identifiants et noms uniques, familles connues, une géométrie dans chaque vue,
- * réglages statiques ou dynamiques, phrase explicative pour chaque famille vide. Lève une erreur explicite sinon.
+ * Vérifie l'anatomie d'un bateau : identifiants et noms uniques, familles connues, une géométrie dans chaque vue
+ * et un volume 3D, réglages statiques ou dynamiques, phrase explicative pour chaque famille vide. Lève une erreur explicite sinon.
  */
 export function validateAnatomy(id: string, v: unknown): BoatAnatomy {
   if (typeof v !== 'object' || v === null) fail(`${id} : anatomie absente`);
@@ -117,6 +143,9 @@ export function validateAnatomy(id: string, v: unknown): BoatAnatomy {
         fail(`${id}.${eid}.views.${view} : géométrie absente`);
       (ev!.shapes as Shape[]).forEach((s, k) => validateShape(s, `${id}.${eid}.views.${view}.shapes[${k}]`));
     }
+    const m = (e.model ?? {}) as Record<string, unknown>;
+    if (!Array.isArray(m.solids) || m.solids.length === 0) fail(`${id}.${eid}.model : volume 3D absent`);
+    (m.solids as unknown[]).forEach((s, k) => validateSolid(s, `${id}.${eid}.model.solids[${k}]`));
   }
   const empty = (a.emptyFamilies ?? {}) as Record<string, unknown>;
   for (const f of FAMILY_IDS) {

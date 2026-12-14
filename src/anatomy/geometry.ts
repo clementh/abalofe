@@ -1,11 +1,12 @@
 // Aides de géométrie pour dessiner les schémas : courbes échantillonnées, symétries, et gréement décrit en 3D
 // (x vers l'avant, y vers tribord, z vers le haut) puis projeté dans les deux vues. Données pures, sans DOM.
-import type { ElementView, Point, Shape, ViewId } from './types';
+import { ball, model, patch, tube } from './solids';
+import type { ElementModel, ElementView, P3, Point, Shape, ViewId } from './types';
 
-export type P3 = readonly [number, number, number];
+export type { P3 } from './types';
 
-/** Géométrie d'un élément dans les deux vues. */
-export type Geometry = Record<ViewId, ElementView>;
+/** Géométrie d'un élément : ses deux vues de schéma et son volume en 3D. */
+export type Geometry = Record<ViewId, ElementView> & { model: ElementModel };
 
 export const toTop = (p: P3): Point => [p[0], p[1]];
 export const toSide = (p: P3): Point => [p[0], p[2]];
@@ -52,14 +53,16 @@ export const area = (points: readonly Point[], holes?: readonly (readonly Point[
   holes ? { kind: 'area', points, holes } : { kind: 'area', points };
 export const dot = (at: Point, r = 0.035): Shape => ({ kind: 'dot', at, r });
 
-/** Élément décrit vue par vue. */
-export function views(top: ElementView, side: ElementView): Geometry {
-  return { top, side };
+/** Élément décrit vue par vue (schémas), avec son volume en 3D. */
+export function views(top: ElementView, side: ElementView, model3: ElementModel): Geometry {
+  return { top, side, model: model3 };
 }
 
 export interface View3Options {
   hiddenTop?: boolean;
   hiddenSide?: boolean;
+  /** rayon du tube en 3D (par défaut : selon la famille) */
+  r?: number;
 }
 
 /** Ligne brisée décrite en 3D, projetée dans les deux vues. */
@@ -67,14 +70,16 @@ export function line3(points: readonly P3[], o: View3Options = {}): Geometry {
   return {
     top: { shapes: [line(points.map(toTop))], hidden: o.hiddenTop },
     side: { shapes: [line(points.map(toSide))], hidden: o.hiddenSide },
+    model: model([tube(points, o.r)]),
   };
 }
 
-/** Surface décrite en 3D (voile), projetée dans les deux vues. */
-export function area3(points: readonly P3[], o: View3Options = {}): Geometry {
+/** Surface décrite en 3D (voile), projetée dans les deux vues ; bulge : creux au milieu de la surface en 3D. */
+export function area3(points: readonly P3[], o: View3Options & { bulge?: P3 } = {}): Geometry {
   return {
     top: { shapes: [area(points.map(toTop))], hidden: o.hiddenTop },
     side: { shapes: [area(points.map(toSide))], hidden: o.hiddenSide },
+    model: model([patch(points, o.bulge)]),
   };
 }
 
@@ -83,6 +88,7 @@ export function dots3(points: readonly P3[], r = 0.035, o: View3Options = {}): G
   return {
     top: { shapes: points.map((p) => dot(toTop(p), r)), hidden: o.hiddenTop },
     side: { shapes: points.map((p) => dot(toSide(p), r)), hidden: o.hiddenSide },
+    model: model(points.map((p) => ball(p, r))),
   };
 }
 
@@ -93,7 +99,16 @@ export function merge(...parts: Geometry[]): Geometry {
   return {
     top: { shapes: parts.flatMap((p) => p.top.shapes), hidden: first.top.hidden },
     side: { shapes: parts.flatMap((p) => p.side.shapes), hidden: first.side.hidden },
+    model: model(
+      parts.flatMap((p) => p.model.solids),
+      first.model.anchor,
+    ),
   };
+}
+
+/** Remplace le volume 3D d'une géométrie (et éventuellement le point d'attache de son nom). */
+export function with3d(g: Geometry, m: ElementModel): Geometry {
+  return { ...g, model: m };
 }
 
 /** Change la visibilité d'une géométrie dans une vue. */

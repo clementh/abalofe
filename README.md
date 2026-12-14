@@ -12,7 +12,8 @@ Hobie Cat 16.
 
 L'accueil propose deux modules ; le bateau choisi est le même dans les deux.
 
-**Comprendre** (version bêta) : l'anatomie de chaque bateau, en vue de dessus et de côté, au près bâbord amures.
+**Comprendre** (version bêta) : l'anatomie de chaque bateau, en vue de dessus, de côté et en 3D, au près bâbord
+amures. On ne joue pas : le temps est figé, on observe et on comprend.
 
 - Chaque élément (coque et appendices, mâture, gréement dormant et courant, voilure, accastillage) est cliquable et
   ouvre sa fiche : à quoi il sert, comment on le règle (**réglage statique** à terre ou **dynamique** en navigation),
@@ -21,6 +22,8 @@ L'accueil propose deux modules ; le bateau choisi est le même dans les deux.
 - « Schéma seul » ne montre que le dessin, sans noms ni traits ; les cases de familles filtrent ce qui est dessiné
   (l'accastillage, fait de petites pièces, est masqué au départ).
 - Zoom au doigt, à la molette ou aux boutons pour atteindre les petites pièces.
+- Vue 3D : tourner autour du bateau en glissant, zoomer en pinçant ; vues Arrière, Avant, Travers, Dessus et Place du
+  barreur, « Recentrer ». Mêmes éléments, mêmes fiches. Elle se charge à sa première ouverture et marche hors ligne.
 
 **Mettre en application** : barrer avec son poids.
 

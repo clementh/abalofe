@@ -4,6 +4,7 @@ import type { BoatSource } from '../anatomy';
 import { dinghy } from '../dinghy';
 import { area, area3, dot, dots3, line, line3, type P3, rect, views } from '../geometry';
 import { battens, mainsailParts, sail } from '../sail';
+import { box, model, tube } from '../solids';
 
 export function optimist(): BoatSource {
   const { L, B } = BOATS.optimist;
@@ -87,6 +88,16 @@ export function optimist(): BoatSource {
         geo: views(
           { shapes: [area(rect(f.d.mastX - 0.09, f.d.mastX + 0.09, -hb(f.d.mastX) * 0.95, hb(f.d.mastX) * 0.95))] },
           { shapes: [area(rect(f.d.mastX - 0.09, f.d.mastX + 0.09, f.deckAtMast - 0.06, f.deckAtMast))], hidden: true },
+          model([
+            box(
+              f.d.mastX - 0.09,
+              f.d.mastX + 0.09,
+              -hb(f.d.mastX) * 0.95,
+              hb(f.d.mastX) * 0.95,
+              f.deckAtMast - 0.06,
+              f.deckAtMast,
+            ),
+          ]),
         ),
       },
       { id: 'centreboard-case', geo: geo['centreboard-case'] },
@@ -113,6 +124,11 @@ export function optimist(): BoatSource {
             shapes: [area(rect(0.0, 0.7, 0.05, 0.3)), area(rect(-l + 0.1, -l + 0.38, 0.05, 0.3))],
             hidden: true,
           },
+          model([
+            box(0.0, 0.7, hb(0.35) - 0.24, hb(0.35) - 0.06, 0.05, 0.3),
+            box(0.0, 0.7, -hb(0.35) + 0.06, -hb(0.35) + 0.24, 0.05, 0.3),
+            box(-l + 0.1, -l + 0.38, -0.34, 0.34, 0.05, 0.3),
+          ]),
         ),
         specific:
           'Des sacs gonflables attachés à l’intérieur de la coque, sur les côtés et à l’arrière : on vérifie qu’ils sont gonflés et bien fixés avant chaque sortie.',
@@ -150,7 +166,7 @@ export function optimist(): BoatSource {
       },
       {
         id: 'mainsail',
-        geo: area3(outline),
+        geo: area3(outline, { bulge: [0, 0.1, 0] }),
         specific: 'Voile à livarde, à quatre côtés : la livarde tend sa diagonale, du pic au point d’amure.',
       },
       {
@@ -199,6 +215,20 @@ export function optimist(): BoatSource {
               ),
             ],
           },
+          model([
+            ...luffTies.map((p) =>
+              tube([
+                [p[0] + 0.06, p[1], p[2]],
+                [p[0] - 0.01, p[1], p[2]],
+              ]),
+            ),
+            ...footTies.map((p) =>
+              tube([
+                [p[0], p[1], p[2] - 0.04],
+                [p[0], p[1], p[2] + 0.06],
+              ]),
+            ),
+          ]),
         ),
       },
       {

@@ -17,7 +17,8 @@ import {
   views,
 } from './geometry';
 import { mainsailParts, sail, type Sail } from './sail';
-import type { Point } from './types';
+import { ball, box, extrudeY, hullSection, loft, model, patch, prism, tube } from './solids';
+import type { P3 as Vec3, Point } from './types';
 
 export interface CatDims {
   L: number;
@@ -204,13 +205,67 @@ export function catamaran(d: CatDims): CatParts {
   const trapEnds = (s: number) =>
     Array.from({ length: d.trapezes }, (_, i): P3 => [fb - 0.45 - i * 0.18, s * (d.B / 2 - 0.12), d.beamZ + 0.85]);
 
+  // ---------- volumes 3D ----------
+  const keelZ = (x: number) => (x >= stemFoot[0] ? interp(stem, x) : interp([...bottom].reverse(), x));
+  const stations = [...Array.from({ length: 33 }, (_, i) => -l + (i / 32) * d.L), stemFoot[0]]
+    .filter((x, i, a) => a.indexOf(x) === i)
+    .sort((p, q) => p - q);
+  /** section de la coque tribord (side = 1) ou bâbord (side = -1), du bord intérieur au bord extérieur */
+  const hullRing = (x: number, side: number): Vec3[] => {
+    const k = interpW(w, x);
+    const yin = yi - 0.3 * hh * k;
+    const yout = yi + 1.7 * hh * k;
+    return hullSection(x, yin, yout, deckAt(x), Math.min(keelZ(x), deckAt(x) - 0.01), 2.6).map(([px, py, pz]): Vec3 => [
+      px,
+      side * py,
+      pz,
+    ]);
+  };
+  const hullShell = (side: number) => loft(stations.map((x) => hullRing(x, side)));
+  const deckStrip = (side: number) =>
+    loft(
+      stations
+        .filter((x) => x < l - 0.12)
+        .map((x): Vec3[] => {
+          const k = interpW(w, x);
+          const z = deckAt(x) + 0.004;
+          return [
+            [x, side * (yi - 0.3 * hh * k * 0.6), z],
+            [x, side * (yi + 1.7 * hh * k * 0.85), z],
+          ];
+        }),
+      { flat: true },
+    );
+  const rudderProfile: Point[] = [
+    [-l - 0.03, ds + 0.08],
+    [-l - 0.18, ds + 0.08],
+    [-l - 0.2, 0.05],
+    [-l - 0.04 - d.rudder.chord * 1.1, -0.05],
+    [-l - 0.04 - d.rudder.chord * 1.05, d.rudder.tip],
+    [-l - 0.04 - d.rudder.chord * 0.55, d.rudder.tip + 0.03],
+    [-l - 0.06, 0.0],
+  ];
+
   const geo: CatParts['geo'] = {
-    hull: views({ shapes: [area(stbHull), area(portHull)] }, { shapes: [area(profile)] }),
+    hull: views(
+      { shapes: [area(stbHull), area(portHull)] },
+      { shapes: [area(profile)] },
+      model([hullShell(1), hullShell(-1)], [0, -(yi + 1.7 * hh) - 0.01, deckAt(0) * 0.45]),
+    ),
     bow: views(
       {
         shapes: [stbHull, portHull].map((h) => line(h.filter((p) => p[0] > l - 0.3))),
       },
       { shapes: [line(stem)] },
+      model(
+        [1, -1].map((side) =>
+          tube(
+            stem.map(([x, z]): Vec3 => [x + 0.01, side * yi, z]),
+            0.022,
+          ),
+        ),
+        [l + 0.01, -yi, db],
+      ),
     ),
     transom: views(
       {
@@ -222,6 +277,7 @@ export function catamaran(d: CatDims): CatParts {
         ),
       },
       { shapes: [line([sternFoot, [-l, ds]])] },
+      model([1, -1].map((side) => patch(hullRing(-l, side).map(([, y, z]): Vec3 => [-l - 0.004, y, z])))),
     ),
     deck: views(
       {
@@ -242,10 +298,12 @@ export function catamaran(d: CatDims): CatParts {
       {
         shapes: [area([...deckLine, ...[...deckLine].reverse().map(([x, z]): Point => [x, z - 0.045])])],
       },
+      model([deckStrip(1), deckStrip(-1)], [l * 0.45, -yi, deckAt(l * 0.45)]),
     ),
     trampoline: views(
       { shapes: [area(tramp)] },
       { shapes: [area(rect(rb + 0.06, fb - 0.06, d.beamZ - 0.015, d.beamZ + 0.015))], hidden: true },
+      model([patch(tramp.map(([x, y]): Vec3 => [x, y, d.beamZ]))]),
     ),
     beams: views(
       {
@@ -254,6 +312,17 @@ export function catamaran(d: CatDims): CatParts {
       {
         shapes: [fb, rb].map((x) => area(rect(x - 0.05, x + 0.05, d.beamZ - 0.05, d.beamZ + 0.05))),
       },
+      model(
+        [fb, rb].map((x) =>
+          tube(
+            [
+              [x, -beamHalf - 0.08, d.beamZ],
+              [x, beamHalf + 0.08, d.beamZ],
+            ],
+            0.05,
+          ),
+        ),
+      ),
     ),
     rudder: merge(
       ...[1, -1].map((s) =>
@@ -268,19 +337,8 @@ export function catamaran(d: CatDims): CatParts {
               ]),
             ],
           },
-          {
-            shapes: [
-              area([
-                [rudX + 0.01, rudTop],
-                [rudX - 0.14, rudTop],
-                [rudX - 0.16, 0.05],
-                [rudX - d.rudder.chord * 1.1, -0.05],
-                [rudX - d.rudder.chord * 1.05, d.rudder.tip],
-                [rudX - d.rudder.chord * 0.55, d.rudder.tip + 0.03],
-                [rudX - 0.02, 0.0],
-              ]),
-            ],
-          },
+          { shapes: [area(rudderProfile)] },
+          model([extrudeY(rudderProfile, s * sternY - 0.015, s * sternY + 0.015)]),
         ),
       ),
     ),
@@ -300,6 +358,10 @@ export function catamaran(d: CatDims): CatParts {
         ],
         anchor: [mastAt(d.mastTop * 0.6), d.mastTop * 0.6],
       },
+      model(
+        [prism(mastSection, ([x, y], t) => [x - d.rake * t, y, mastFoot[2] + (d.mastTop - mastFoot[2]) * t])],
+        [mastAt(d.mastTop * 0.6), 0, d.mastTop * 0.6],
+      ),
     ),
     boom: line3([goose, boomEnd]),
     forestay: line3([bridleApex, hounds], { hiddenTop: true }),
@@ -336,12 +398,17 @@ export function catamaran(d: CatDims): CatParts {
       { hiddenTop: true },
     ),
     ...mainsailParts(main, { battens: d.battens, fullBattens: true }),
-    'mast-step': views({ shapes: [dot([fb, 0], 0.07)], hidden: true }, { shapes: [dot([fb, d.beamZ + 0.04], 0.05)] }),
+    'mast-step': views(
+      { shapes: [dot([fb, 0], 0.07)], hidden: true },
+      { shapes: [dot([fb, d.beamZ + 0.04], 0.05)] },
+      model([ball([fb, 0, d.beamZ + 0.04], 0.06)]),
+    ),
     'rudder-fittings': merge(
       ...[1, -1].map((s) =>
         views(
           { shapes: [dot([-l - 0.01, s * sternY], 0.035)] },
           { shapes: [dot([-l - 0.01, ds - 0.04], 0.03), dot([-l - 0.01, 0.06], 0.03)] },
+          model([ball([-l - 0.01, s * sternY, ds - 0.04], 0.03), ball([-l - 0.01, s * sternY, 0.06], 0.03)]),
         ),
       ),
     ),
@@ -356,6 +423,16 @@ export function catamaran(d: CatDims): CatParts {
         ],
       },
       { shapes: [area(rect(rb - 0.07, rb + 0.07, d.beamZ + 0.04, d.beamZ + 0.1))] },
+      model([
+        tube(
+          [
+            [rb, -beamHalf + 0.15, d.beamZ + 0.06],
+            [rb, beamHalf - 0.15, d.beamZ + 0.06],
+          ],
+          0.015,
+        ),
+        box(rb - 0.05, rb + 0.05, car[1] - 0.07, car[1] + 0.07, d.beamZ + 0.04, d.beamZ + 0.1),
+      ]),
     ),
   };
 
@@ -386,4 +463,14 @@ function interpW(w: readonly Point[], x: number): number {
     if (x <= a[0] && x >= b[0]) return a[1] + (b[1] - a[1]) * ((a[0] - x) / (a[0] - b[0] || 1));
   }
   return w[w.length - 1]?.[1] ?? 0;
+}
+
+/** Interpolation linéaire d'une ligne de points (x, z) triés par x décroissant. */
+function interp(pts: readonly Point[], x: number): number {
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    if (x <= a[0] && x >= b[0]) return a[0] === b[0] ? a[1] : a[1] + (b[1] - a[1]) * ((a[0] - x) / (a[0] - b[0]));
+  }
+  return x > (pts[0]?.[0] ?? 0) ? (pts[0]?.[1] ?? 0) : (pts[pts.length - 1]?.[1] ?? 0);
 }

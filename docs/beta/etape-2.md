@@ -49,3 +49,17 @@ Fiche de comportement attendu, à valider par Clément avant le code.
 ## Hors de cette étape
 
 Gîte, réglages et forces (étape 3), navigation en 3D dans le jeu (pas prévu).
+
+## Écarts à la réalisation
+
+- **Travers** montre le bateau depuis tribord (sous le vent), comme le schéma de côté, pour comparer les deux vues.
+- **Recentrer** est rangé avec les vues prédéfinies, au-dessus de la vue ; seuls les boutons + / − sont posés sur la
+  3D (moins de place prise sur le bateau).
+- **Flèche du vent** : elle flotte au vent de la tête de mât, comme une girouette, au lieu d'être posée sur l'eau : sur
+  téléphone, une flèche sur l'eau sortait du champ.
+- **Place du barreur** : l'angle de vue est plus large que dans les autres vues (comme le regard humain) ; sinon on ne
+  voyait que le mât de près.
+- **Élément caché** : si aucune position de caméra ne le montre (emplanture ou réserves sous le pont), il est dessiné en
+  surbrillance à travers la coque, comme les pointillés des schémas.
+- **Noms flottants** : un nom qui ne trouve pas de place près de son élément n'est pas affiché (zoomer ou tourner en
+  libère) ; l'élément reste dans la légende.

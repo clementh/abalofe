@@ -37,31 +37,43 @@ src/
   game/      modes et défis (modes.ts), explications (explain.ts), position conseillée (advice.ts),
              vecteurs de forces (vectors.ts) — sans DOM
   anatomy/   module « Comprendre », données pures sans DOM : familles (families.ts), fiches communes
-             (catalogue.ts), gabarits de dessin (dinghy.ts, catamaran.ts, sail.ts, geometry.ts),
-             particularités de chaque bateau (boats/*.ts), assemblage et validation (anatomy.ts), noms masqués (mask.ts)
+             (catalogue.ts), gabarits de dessin (dinghy.ts, catamaran.ts, sail.ts, geometry.ts), volumes 3D
+             (solids.ts : tubes, maillages, petites pièces), particularités de chaque bateau (boats/*.ts),
+             assemblage et validation (anatomy.ts), noms masqués (mask.ts)
   render/    dessin canevas : sea.ts (plan d'eau), plan.ts (plan du bateau), instruments.ts, shapes.ts,
              view.ts (repère cap en haut), scene.ts (types partagés) ;
              schémas SVG de « Comprendre » : diagram.ts, diagram-geometry.ts, labels.ts (étiquettes),
-             viewport.ts (zoom et déplacement)
+             viewport.ts (zoom et déplacement) ;
+             vue 3D de « Comprendre », chargée à la demande : 3d/camera.ts (orbite, vues prédéfinies, projection,
+             sans three.js), 3d/labels3d.ts (noms flottants, sans three.js), 3d/scene.ts (objets three.js tirés de
+             l'anatomie), 3d/view3d.ts (rendu, clics, glisser, noms)
   ui/        shell.ts (accueil, bouton Accueil, bateau partagé, adresse #appliquer / #comprendre),
              app.ts (jeu : état, commandes, boucle), understand.ts (module Comprendre), trackpad.ts,
              storage.ts (records, préférences et navigation locaux), dom.ts
 tests/
-  unit/      règles de voile, défis, fiches bateaux, anatomie, schémas, explications, conseil, vecteurs, vue,
-             trackpad, navigation mémorisée
-  e2e/       navigateur : jeu, module Comprendre, PWA hors ligne, aucune ressource externe
+  unit/      règles de voile, défis, fiches bateaux, anatomie, volumes 3D, caméra et scène 3D, schémas,
+             explications, conseil, vecteurs, vue, trackpad, navigation et préférences mémorisées
+  e2e/       navigateur : jeu, module Comprendre (schémas et 3D), PWA hors ligne, aucune ressource externe
   helpers/   « marins » automatiques utilisés par les tests
 docs/model.md   équations, conventions de signe, hypothèses, limites
 docs/beta/      cadrage de la bêta et fiches validées de chaque étape
 ```
 
 Le sens des dépendances est à sens unique : `ui → render → game → physics → boats`, et pour le module « Comprendre »
-`ui → render → anatomy → boats`. Rien sous `physics/`, `game/`, `anatomy/` ou `boats/` n'accède au DOM (ESLint le
-vérifie).
+`ui → render → anatomy → boats` (la vue 3D est sous `render/3d/`). Rien sous `physics/`, `game/`, `anatomy/` ou
+`boats/` n'accède au DOM (ESLint le vérifie).
+
+**three.js est chargé à la demande** : seul `render/3d/` l'importe, et `ui/understand.ts` ne charge ce dossier que par
+un `import()` dynamique, à la première ouverture de la vue 3D (ailleurs, `import type` uniquement). Le jeu et les
+schémas ne le téléchargent donc jamais ; le morceau 3D est quand même dans le précache de la PWA (la 3D marche hors
+ligne). `tests/e2e/view3d.spec.ts` vérifie les deux. Aucun modèle 3D n'est téléchargé : tout est construit par le
+code à partir des données d'anatomie.
 
 Un élément d'anatomie a un identifiant anglais, un nom français unique sur le bateau, une famille, un rôle, un réglage
 éventuel (`static` ou `dynamic`), une particularité éventuelle et un dessin dans chaque vue (`hidden` : dessiné en
-pointillé). `validateAnatomy` le vérifie au chargement ; les textes portent `toValidate: true` tant qu'un moniteur ne
+pointillé), ainsi qu'un volume 3D (`model`) tiré des mêmes cotes : un seul jeu de données pour les schémas et la 3D.
+`line3`, `area3` et `dots3` (`geometry.ts`) produisent les trois à la fois ; un élément décrit vue par vue (`views`)
+donne son volume explicitement. `validateAnatomy` le vérifie au chargement ; les textes portent `toValidate: true` tant qu'un moniteur ne
 les a pas relus.
 
 ## Règles

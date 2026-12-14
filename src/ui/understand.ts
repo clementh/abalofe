@@ -1,13 +1,17 @@
-// Module « Comprendre » : schéma du bateau (vue de dessus ou de côté), légende par famille, fiche de l'élément choisi,
-// case « Masquer les noms » pour se tester, bouton « Schéma seul », zoom au doigt, à la molette ou aux boutons.
+// Module « Comprendre » : schéma du bateau (vue de dessus ou de côté) ou vue 3D, légende par famille, fiche de
+// l'élément choisi, case « Masquer les noms » pour se tester, bouton « Schéma seul », zoom au doigt, à la molette ou
+// aux boutons. La vue 3D (three.js) n'est chargée qu'à sa première ouverture : le jeu et les schémas ne la chargent pas.
+// On n'en importe ici que des types (effacés à la compilation).
 import { ANATOMY } from '../anatomy/anatomy';
 import { FAMILIES, FAMILY_IDS } from '../anatomy/families';
 import { maskName } from '../anatomy/mask';
 import type { AnatomyElement, FamilyId, ViewId } from '../anatomy/types';
 import { BOATS, type BoatId } from '../boats/boats';
+import type { PresetId } from '../render/3d/camera';
+import type { View3d } from '../render/3d/view3d';
 import { createDiagram } from '../render/diagram';
 import { el, h } from './dom';
-import { loadUnderstandPrefs, saveUnderstandPrefs } from './storage';
+import { loadUnderstandPrefs, saveUnderstandPrefs, type DiagramView } from './storage';
 
 /** « Sur l'Optimist », « Sur le RS Feva »… */
 const ON_BOAT: Record<BoatId, string> = {
@@ -20,11 +24,19 @@ const ON_BOAT: Record<BoatId, string> = {
 
 export interface UnderstandController {
   setBoat(id: BoatId): void;
-  setView(v: ViewId): void;
+  setView(v: DiagramView): void;
   setActive(active: boolean): void;
 }
 
-export function startUnderstand(initialBoat: BoatId, initialView: ViewId): UnderstandController {
+/**
+ * onViewRequest : le module demande lui-même un changement de vue (retour aux schémas quand la 3D est impossible) ;
+ * la coquille met alors à jour le choix de vue et l'appelle en retour par setView.
+ */
+export function startUnderstand(
+  initialBoat: BoatId,
+  initialView: DiagramView,
+  onViewRequest: (v: DiagramView) => void,
+): UnderstandController {
   const ui = {
     svg: document.getElementById('diagram') as unknown as SVGSVGElement,
     legend: el('legend'),
@@ -34,9 +46,25 @@ export function startUnderstand(initialBoat: BoatId, initialView: ViewId): Under
     zoomIn: el<HTMLButtonElement>('zoom-in'),
     zoomOut: el<HTMLButtonElement>('zoom-out'),
     zoomReset: el<HTMLButtonElement>('zoom-reset'),
+    diagramFig: el('diagram-fig'),
+    view3d: el('view3d'),
+    stage: el('view3d-stage'),
+    loading: el('view3d-loading'),
+    msg: el('view3d-msg'),
+    msgText: el('view3d-msg-text'),
+    back: el<HTMLButtonElement>('view3d-back'),
+    presets: [...document.querySelectorAll<HTMLButtonElement>('#view3d button[data-preset]')],
+    recenter: el<HTMLButtonElement>('v3-recenter'),
+    zoomIn3d: el<HTMLButtonElement>('v3-zoom-in'),
+    zoomOut3d: el<HTMLButtonElement>('v3-zoom-out'),
+    noteDiagram: el('note-diagram'),
+    note3d: el('note-3d'),
   };
   let boat: BoatId = initialBoat;
-  let view: ViewId = initialView;
+  let mode: DiagramView = initialView;
+  /** dernière vue de schéma : le schéma la garde pendant qu'on regarde la 3D */
+  let view: ViewId = initialView === '3d' ? 'top' : initialView;
+  let active = false;
   let selected: string | null = null;
   let masked = false;
   let revealed = false;
@@ -50,7 +78,85 @@ export function startUnderstand(initialBoat: BoatId, initialView: ViewId): Under
   const anatomy = () => ANATOMY[boat];
   const find = (id: string | null): AnatomyElement | undefined => anatomy().elements.find((e) => e.id === id);
 
+  // ---------- vue 3D, chargée à la demande ----------
+  let v3: View3d | null = null;
+  let v3Loading = false;
+  let v3Unavailable = false;
+
+  function sync3d(): void {
+    v3?.set({
+      anatomy: anatomy(),
+      boatName: BOATS[boat].name,
+      selected,
+      hiddenFamilies: new Set(hidden),
+      masked,
+      schemaOnly,
+    });
+  }
+
+  function showNo3d(text: string): void {
+    ui.msgText.textContent = text;
+    ui.msg.hidden = false;
+    ui.loading.hidden = true;
+    ui.back.focus();
+  }
+
+  function ensure3d(): void {
+    if (v3 || v3Loading || v3Unavailable) return;
+    v3Loading = true;
+    ui.loading.hidden = false;
+    import('../render/3d/view3d')
+      .then((m) => {
+        try {
+          v3 = m.createView3d(ui.stage, {
+            onSelect: (id) => select(id, false),
+            onPreset: (p) => showPreset(p),
+          });
+          v3.setActive(active && mode === '3d');
+          sync3d();
+        } catch (err) {
+          if (!(err instanceof m.WebGLUnavailableError)) throw err;
+          v3Unavailable = true;
+          showNo3d(
+            'Cet appareil ou ce navigateur ne sait pas afficher la vue 3D. Les schémas de dessus et de côté montrent les mêmes éléments et les mêmes fiches.',
+          );
+        }
+      })
+      .catch(() =>
+        showNo3d('La vue 3D n’a pas pu être chargée. Réessaie avec du réseau, ou utilise les schémas en attendant.'),
+      )
+      .finally(() => {
+        v3Loading = false;
+        ui.loading.hidden = true;
+      });
+  }
+
+  function showPreset(p: PresetId | null): void {
+    for (const b of ui.presets) b.setAttribute('aria-pressed', String(b.dataset.preset === p));
+  }
+  for (const b of ui.presets)
+    b.addEventListener('click', () => {
+      const p = b.dataset.preset as PresetId | undefined;
+      if (p) v3?.preset(p);
+    });
+  ui.recenter.addEventListener('click', () => v3?.preset('default'));
+  ui.zoomIn3d.addEventListener('click', () => v3?.zoomBy(1 / 1.4));
+  ui.zoomOut3d.addEventListener('click', () => v3?.zoomBy(1.4));
+  ui.back.addEventListener('click', () => onViewRequest('top'));
+
+  function showMode(): void {
+    const is3d = mode === '3d';
+    ui.diagramFig.hidden = is3d;
+    ui.view3d.hidden = !is3d;
+    ui.noteDiagram.hidden = is3d;
+    ui.note3d.hidden = !is3d;
+    if (!is3d) ui.msg.hidden = true;
+    if (is3d && active) ensure3d();
+    v3?.setActive(active && is3d);
+  }
+
   function syncDiagram(): void {
+    sync3d();
     diagram.set({
       anatomy: anatomy(),
       boatName: BOATS[boat].name,
@@ -294,6 +400,7 @@ export function startUnderstand(initialBoat: BoatId, initialView: ViewId): Under
     renderSheet();
   }
   rebuild();
+  showMode();
 
   return {
     setBoat(id) {
@@ -302,11 +409,15 @@ export function startUnderstand(initialBoat: BoatId, initialView: ViewId): Under
       rebuild();
     },
     setView(v) {
-      if (v === view) return;
-      view = v;
+      if (v === mode) return;
+      mode = v;
+      if (v !== '3d') view = v;
+      showMode();
       syncDiagram();
     },
     setActive(on) {
+      active = on;
+      showMode();
       if (on) syncDiagram();
     },
   };

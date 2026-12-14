@@ -936,6 +936,156 @@ section.rules[hidden],
   stroke-width: 2;
 }
 
+/* vue 3D */
+.v3-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.v3-presets button[aria-pressed='true'] {
+  background: var(--top);
+  border-color: var(--top);
+  color: #fff;
+}
+#v3-recenter {
+  margin-right: 6px;
+}
+.v3-stage {
+  height: calc(100vh - 286px);
+  min-height: 440px;
+  max-height: 820px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--dia-bg);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.v3-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+.v3-canvas:active {
+  cursor: grabbing;
+}
+.v3-leaders,
+.v3-labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+.v3-stage.schema-only .v3-leaders {
+  display: none;
+}
+.v3-leader {
+  stroke: var(--c);
+  stroke-width: 1.2;
+  opacity: 0.9;
+}
+.v3-leader.behind {
+  opacity: 0.35;
+}
+.v3-leader.sel {
+  stroke: var(--ink);
+  stroke-width: 2;
+  opacity: 1;
+}
+.v3-anchor {
+  fill: var(--c);
+}
+.lab3 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 1.5px solid var(--c);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  color: var(--ink);
+  font:
+    600 13px Barlow,
+    system-ui,
+    sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.2s;
+}
+.lab3[hidden] {
+  display: none;
+}
+.lab3.behind {
+  opacity: 0.4;
+}
+.lab3.sel {
+  background: var(--sel);
+  border: 2.5px solid var(--ink);
+  color: #0b2a33;
+  z-index: 1;
+}
+.v3-stage.masked .lab3:not(.sel) {
+  border-radius: 999px;
+  padding: 0;
+  background: var(--c);
+  border-color: var(--panel);
+  color: light-dark(#fff, #06181d);
+  font-weight: 700;
+}
+.v3-stage.masked .lab3.sel {
+  border-radius: 999px;
+  padding: 0;
+}
+.v3-wind {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--muted);
+  font:
+    600 13px Barlow,
+    sans-serif;
+}
+.v3-stage .zoom {
+  z-index: 2;
+}
+.v3-loading,
+.v3-msg {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  z-index: 3;
+}
+.v3-loading[hidden],
+.v3-msg[hidden] {
+  display: none;
+}
+.v3-msg {
+  background: var(--dia-bg);
+  color: var(--ink);
+  justify-items: center;
+}
+.v3-msg p {
+  max-width: 46ch;
+  margin: 0;
+}
+
 /* fiche */
 .sheet h3 {
   font-size: 26px;
@@ -1095,7 +1245,8 @@ section.rules[hidden],
   .understand {
     grid-template-columns: minmax(0, 1fr);
   }
-  .diagram {
+  .diagram,
+  .v3-stage {
     height: 62vh;
     min-height: 380px;
   }
