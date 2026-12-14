@@ -60,7 +60,13 @@ function validateShape(s: unknown, where: string): void {
     if (!Array.isArray(p) || p.length !== 2 || !p.every((v) => typeof v === 'number' && Number.isFinite(v)))
       fail(`${w} : point invalide`);
   };
-  if (o.kind === 'dot') {
+  if (o.kind === 'clip') {
+    pt(o.at, where);
+    pt(o.dir, where);
+    const d = o.dir as [number, number];
+    if (Math.abs(Math.hypot(d[0], d[1]) - 1) > 1e-6) fail(`${where} : direction du mousqueton non unitaire`);
+    if (typeof o.len !== 'number' || !(o.len > 0)) fail(`${where} : longueur du mousqueton invalide`);
+  } else if (o.kind === 'dot') {
     pt(o.at, where);
     if (typeof o.r !== 'number' || !(o.r > 0)) fail(`${where} : rayon invalide`);
   } else if (o.kind === 'line' || o.kind === 'area') {
@@ -84,7 +90,13 @@ function validateSolid(s: unknown, where: string): void {
     if (!Array.isArray(p) || p.length !== 3 || !p.every((v) => typeof v === 'number' && Number.isFinite(v)))
       fail(`${where} : point 3D invalide`);
   };
-  if (o.kind === 'ball') {
+  if (o.kind === 'clip') {
+    p3(o.at);
+    p3(o.dir);
+    const d = o.dir as [number, number, number];
+    if (Math.abs(Math.hypot(d[0], d[1], d[2]) - 1) > 1e-6) fail(`${where} : direction 3D du mousqueton non unitaire`);
+    if (typeof o.len !== 'number' || !(o.len > 0)) fail(`${where} : longueur 3D du mousqueton invalide`);
+  } else if (o.kind === 'ball') {
     p3(o.at);
     if (typeof o.r !== 'number' || !(o.r > 0)) fail(`${where} : rayon 3D invalide`);
   } else if (o.kind === 'tube') {

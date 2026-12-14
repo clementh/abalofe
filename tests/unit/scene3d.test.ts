@@ -80,3 +80,18 @@ describe('scène 3D', () => {
     expect(s.windLabel[1]).toBeLessThan(-1);
   });
 });
+
+describe('mousquetons en 3D', () => {
+  it('Hobie Cat 14 et 16 : un mousqueton dessiné au bout de chaque fil de trapèze, aucun sur les haubans', () => {
+    for (const [id, wires] of [
+      ['hobie14', 2],
+      ['hobie16', 4],
+    ] as const) {
+      const s = buildBoatScene(ANATOMY[id], colors);
+      const count = (eid: string) => s.elements.get(eid)!.visuals.filter((m) => m.userData.clip === true).length;
+      expect(count('trapeze'), id).toBe(wires);
+      expect(count('shrouds'), id).toBe(0);
+      s.dispose();
+    }
+  });
+});

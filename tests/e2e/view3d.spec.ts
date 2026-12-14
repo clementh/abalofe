@@ -116,7 +116,9 @@ test('vues prédéfinies, glisser pour tourner, zoom et Recentrer', async ({ pag
   await expect(stage(page)).toHaveAttribute('data-preset', 'helm');
   await expect.poll(() => num(page, 'data-distance')).toBeLessThan(4);
 
-  // glisser fait tourner la caméra et quitte la vue prédéfinie
+  // avec la Main, glisser fait tourner la caméra et quitte la vue prédéfinie (le Pointeur, outil par défaut, ne fait
+  // pas tourner : voir tools.spec.ts)
+  await page.locator('#tool-hand').click();
   await page.locator('#view3d button[data-preset="stern"]').click();
   await expect(stage(page)).not.toHaveAttribute('data-moving', 'true');
   const box = await page.locator('#view3d canvas').boundingBox();

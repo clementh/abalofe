@@ -9,7 +9,12 @@ import { sail } from '../sail';
 import { ball, box, model, tube } from '../solids';
 import type { Point } from '../types';
 
+/** Le mousqueton du trapèze, qui le distingue d'un hauban (fiche « Trapèze »). */
+const clipText = (who: string) =>
+  `Le fil se termine par un mousqueton qui s’accroche au crochet du harnais ${who}, ce qui le distingue d’un hauban fixé à une cadène.`;
+
 function common(dims: CatDims, two: boolean): { items: ItemSpec[]; parts: ReturnType<typeof catamaran> } {
+  const CLIP = clipText(two ? 'de l’équipier' : 'du barreur');
   const parts = catamaran(dims);
   const { frame: f, geo } = parts;
   const fb = dims.frontBeam;
@@ -87,8 +92,8 @@ function common(dims: CatDims, two: boolean): { items: ItemSpec[]; parts: Return
       geo: geo.trapeze,
       name: two ? 'Trapèzes' : 'Trapèze',
       specific: two
-        ? 'Deux trapèzes de chaque côté : barreur et équipier peuvent sortir ensemble.'
-        : 'Un trapèze de chaque côté, pour le barreur, qui navigue seul.',
+        ? 'Deux trapèzes de chaque côté : barreur et équipier peuvent sortir ensemble. ' + CLIP
+        : 'Un trapèze de chaque côté, pour le barreur, qui navigue seul. ' + CLIP,
     },
     {
       id: 'mainsheet',

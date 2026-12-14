@@ -236,7 +236,9 @@ test('zoom : molette, boutons + et −, recentrer', async ({ page }) => {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, -400);
   await expect.poll(async () => Number(await svg.getAttribute('data-zoom'))).toBeGreaterThan(1.2);
-  // glisser déplace le schéma sans ouvrir de fiche
+  // avec la Main, glisser déplace le schéma sans ouvrir de fiche (le Pointeur, outil par défaut, ne déplace rien :
+  // voir tools.spec.ts)
+  await page.locator('#tool-hand').click();
   const before = await page.locator('#diagram .el[data-id="hull"] .shape').first().getAttribute('d');
   await page.mouse.move(box.x + 40, box.y + 60);
   await page.mouse.down();
@@ -245,6 +247,7 @@ test('zoom : molette, boutons + et −, recentrer', async ({ page }) => {
   await expect
     .poll(() => page.locator('#diagram .el[data-id="hull"] .shape').first().getAttribute('d'))
     .not.toBe(before);
+  await expect(page.locator('#sheet-name')).toHaveCount(0);
   await page.locator('#zoom-out').click();
 });
 

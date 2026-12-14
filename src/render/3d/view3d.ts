@@ -1,6 +1,8 @@
 // Vue 3D du module « Comprendre » (three.js), chargée à la demande : le bateau au près bâbord amures, temps figé.
-// Tourner autour en glissant, zoomer en pinçant ou à la molette ; vues prédéfinies ; éléments cliquables et noms
-// flottants (texte posé par textContent) ; rendu seulement quand quelque chose change (rien ne tourne à vide).
+// Deux outils : Pointeur (viser : l'élément visé est entouré ; cliquer ouvre sa fiche ; glisser ne bouge rien ; deux
+// doigts tournent autour du bateau) et Main (glisser tourne autour du bateau ; Maj + glisser ou deux doigts déplacent
+// la vue). Molette et pincement zooment toujours. Vues prédéfinies ; éléments cliquables et noms flottants (texte posé
+// par textContent) ; rendu seulement quand quelque chose change (rien ne tourne à vide).
 import {
   Color,
   Fog,
@@ -16,6 +18,8 @@ import {
 import { FAMILY_IDS } from '../../anatomy/families';
 import type { BoatAnatomy, FamilyId, P3 } from '../../anatomy/types';
 import type { Box } from '../labels';
+import { choosePick, segmentDistance, type PickCandidate } from '../pick';
+import { dragAction, pickTolerance, TAP_SLOP, type ToolId } from '../tools';
 import {
   candidateOrbits,
   centre,
@@ -24,6 +28,7 @@ import {
   fitDistance,
   interpolateOrbit,
   orbitPosition,
+  panOrbit,
   presetOrbit,
   projectPoint,
   type Orbit,
@@ -48,6 +53,8 @@ export interface View3d {
   preset(id: PresetId): void;
   zoomBy(factor: number): void;
   setActive(on: boolean): void;
+  /** outil actif : Pointeur ou Main */
+  setTool(tool: ToolId): void;
   dispose(): void;
 }
 
@@ -92,7 +99,14 @@ function readColors(host: HTMLElement): SceneColors {
     return getComputedStyle(probe).color || '#888888';
   };
   const families = Object.fromEntries(FAMILY_IDS.map((f) => [f, read(`--fam-${f}`)])) as Record<FamilyId, string>;
-  const out = { families, sel: read('--sel'), sea: read('--sea'), sky: read('--dia-bg'), muted: read('--muted') };
+  const out = {
+    families,
+    sel: read('--sel'),
+    sea: read('--sea'),
+    sky: read('--dia-bg'),
+    muted: read('--muted'),
+    hover: read('--acc'),
+  };
   probe.remove();
   // three.js lit « rgb(r, g, b) » ; on écarte une éventuelle transparence
   const solid = (c: string) => c.replace(/^rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)$/, 'rgb($1,$2,$3)');
@@ -102,6 +116,7 @@ function readColors(host: HTMLElement): SceneColors {
     sea: solid(out.sea),
     sky: solid(out.sky),
     muted: solid(out.muted),
+    hover: solid(out.hover),
   };
 }
 
@@ -118,6 +133,8 @@ export interface View3dCallbacks {
   onSelect(id: string): void;
   /** la caméra a quitté ou rejoint une vue prédéfinie */
   onPreset?(id: PresetId | null): void;
+  /** Pointeur : élément survolé (null : plus rien), position du pointeur dans la page */
+  onHover?(id: string | null, clientX: number, clientY: number): void;
 }
 
 export function createView3d(host: HTMLElement, cb: View3dCallbacks): View3d {
@@ -208,6 +225,14 @@ export function createView3d(host: HTMLElement, cb: View3dCallbacks): View3d {
     });
     labelLayer.replaceChildren(windText, ...labels.map((l) => l.el));
     leaders.replaceChildren(...labels.flatMap((l) => [l.line, l.dot]));
+    // mousquetons dessinés, par élément (crochet de test : « trapeze:4 »)
+    host.dataset.clips = [...boat.elements.values()]
+      .map((o) => [o.id, o.visuals.filter((m) => m.userData.clip === true).length] as const)
+      .filter(([, n]) => n > 0)
+      .map(([id, n]) => `${id}:${n}`)
+      .join(' ');
+    hovered = null;
+    host.dataset.hover = '';
     occludedAt = 0;
     goTo(presetOrbit(presetId ?? 'default', boat.frame, W / H), false);
     restyle();
@@ -251,6 +276,7 @@ export function createView3d(host: HTMLElement, cb: View3dCallbacks): View3d {
     host.dataset.azimuth = o.azimuth.toFixed(1);
     host.dataset.elevation = o.elevation.toFixed(1);
     host.dataset.distance = o.distance.toFixed(2);
+    host.dataset.target = o.target.map((v) => v.toFixed(2)).join(' ');
     if (host.dataset.preset !== (presetId ?? '')) {
       host.dataset.preset = presetId ?? '';
       cb.onPreset?.(presetId);
@@ -404,37 +430,132 @@ export function createView3d(host: HTMLElement, cb: View3dCallbacks): View3d {
     }
   }
 
-  // ---------- clic, glisser, pincer, molette ----------
-  function pick(clientX: number, clientY: number): string | null {
+  // ---------- viser ----------
+  /**
+   * Élément visé au point (clientX, clientY) : les surfaces (coque, voiles) au rayon ; les éléments fins (cordages,
+   * espars, petites pièces, mousquetons) à l'écran, avec une marge de tolerance px, sauf s'ils sont derrière une
+   * surface.
+   */
+  function pick(clientX: number, clientY: number, tolerance = pickTolerance('mouse')): string | null {
     if (!boat) return null;
     const r = canvas.getBoundingClientRect();
-    const ndc = new Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    const sx = clientX - r.left;
+    const sy = clientY - r.top;
+    const ndc = new Vector2((sx / r.width) * 2 - 1, -(sy / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const shown = [...boat.elements.values()].filter((o) => visible(o.id));
-    // ce qui est dessiné l'emporte, sauf si une zone élargie (cordage fin, petite pièce) est nettement devant
-    const exact = ray.intersectObjects(
-      shown.flatMap((o) => o.visuals),
+    const cands: PickCandidate[] = [];
+    const seen = new Set<string>();
+    for (const h of ray.intersectObjects(
+      shown.flatMap((o) => o.surfaces),
       false,
-    )[0];
-    const near = ray.intersectObjects(
-      shown.flatMap((o) => o.pickables),
-      false,
-    )[0];
-    const hit = exact && (!near || near.distance > exact.distance - 0.08) ? exact : near;
-    const id = hit?.object.userData.id;
-    return typeof id === 'string' ? id : null;
+    )) {
+      const id = h.object.userData.id;
+      if (typeof id !== 'string' || seen.has(id)) continue;
+      seen.add(id);
+      const o = boat.elements.get(id);
+      const depth = projectPoint(orbit, [h.point.x, -h.point.y, h.point.z], W, H).depth;
+      // un espar (mât, bôme) ou une petite pièce en volume se vise comme un élément fin : le guindant ou une drisse
+      // qui le longe ne le rend pas impossible à cliquer
+      const small = (h.object as Mesh).geometry.boundingSphere?.radius ?? 1;
+      const thin = o?.family === 'spars' || o?.family === 'fittings' || small < 0.25;
+      cands.push({ id, thin, gap: 0, depth, width: thin ? 4 : 0, layer: 0 });
+    }
+    const focal = H / 2 / Math.tan(((orbit.fov ?? FOV) * Math.PI) / 360);
+    const p: [number, number] = [sx, sy];
+    for (const o of shown)
+      for (const st of o.strands) {
+        const q = st.points.map((pt) => projectPoint(orbit, pt, W, H));
+        let best = Infinity;
+        let depth = Infinity;
+        const n = q.length;
+        const segs = n === 1 ? 1 : st.closed ? n : n - 1;
+        for (let i = 0; i < segs; i++) {
+          const a = q[i]!;
+          const b = q[(i + 1) % n] ?? a;
+          if (a.depth <= 0.05 || b.depth <= 0.05) continue;
+          const d = segmentDistance(p, [a.x, a.y], [b.x, b.y]);
+          if (d < best) {
+            best = d;
+            const len = Math.hypot(b.x - a.x, b.y - a.y);
+            const t = len > 0 ? Math.hypot(p[0] - a.x, p[1] - a.y) / len : 0;
+            depth = a.depth + (b.depth - a.depth) * Math.min(1, t);
+          }
+        }
+        if (!Number.isFinite(best)) continue;
+        const rpx = (st.r * focal) / depth;
+        cands.push({ id: o.id, thin: true, gap: Math.max(0, best - rpx), depth, width: 2 * rpx, layer: 1 });
+      }
+    // un mât dans le fourreau de la voile, une latte dans son gousset : posés sur la surface, ils restent visables
+    return choosePick(cands, { tolerance, depthMargin: 0.1 });
   }
 
+  let tool: ToolId = 'pointer';
+  let hovered: string | null = null;
+  function setHover(id: string | null, clientX = 0, clientY = 0): void {
+    if (id !== hovered) {
+      if (hovered) boat?.elements.get(hovered)?.setHovered(false);
+      hovered = id;
+      if (id) boat?.elements.get(id)?.setHovered(true);
+      host.dataset.hover = id ?? '';
+      invalidate();
+    }
+    cb.onHover?.(id, clientX, clientY);
+  }
+
+  // ---------- clic, glisser, pincer, molette ----------
   const pointers = new Map<number, { x: number; y: number }>();
   let travel = 0;
+  let shift = false;
+  let hoverRaf = 0;
+  let hoverAt: { x: number; y: number } | null = null;
+
+  function orbitBy(dx: number, dy: number): void {
+    presetId = null;
+    anim = null;
+    // le bateau suit le doigt : glisser vers la droite fait tourner la caméra vers bâbord
+    apply(
+      clampOrbit({ ...orbit, azimuth: orbit.azimuth + dx * 0.4, elevation: orbit.elevation + dy * 0.3 }, maxDistance()),
+    );
+    invalidate();
+  }
+  function panBy(dx: number, dy: number): void {
+    if (!boat) return;
+    presetId = null;
+    anim = null;
+    apply(panOrbit(orbit, dx, dy, H, boat.frame));
+    occludedAt = 0;
+    invalidate();
+  }
+  function move(action: string, dx: number, dy: number): void {
+    if (action === 'orbit') orbitBy(dx, dy);
+    else if (action === 'pan') panBy(dx, dy);
+  }
+
+  // un clic ne donne pas le focus au dessin : la barre d'espace reste libre pour la Main
+  canvas.addEventListener('mousedown', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) travel = 0;
+    if (pointers.size === 1) {
+      travel = 0;
+      shift = e.shiftKey;
+    }
+    if (e.pointerType === 'touch') setHover(null);
   });
   canvas.addEventListener('pointermove', (e) => {
     const p = pointers.get(e.pointerId);
-    if (!p) return;
+    if (!p) {
+      // Pointeur à la souris ou au stylet : l'élément visé est entouré, son nom suit le pointeur
+      if (tool !== 'pointer' || e.pointerType === 'touch' || pointers.size) return;
+      hoverAt = { x: e.clientX, y: e.clientY };
+      hoverRaf ||= requestAnimationFrame(() => {
+        hoverRaf = 0;
+        if (!hoverAt || tool !== 'pointer') return;
+        setHover(pick(hoverAt.x, hoverAt.y), hoverAt.x, hoverAt.y);
+      });
+      return;
+    }
     const dx = e.clientX - p.x;
     const dy = e.clientY - p.y;
     if (pointers.size >= 2) {
@@ -443,41 +564,44 @@ export function createView3d(host: HTMLElement, cb: View3dCallbacks): View3d {
         const before = Math.hypot(p.x - q.x, p.y - q.y);
         const after = Math.hypot(e.clientX - q.x, e.clientY - q.y);
         if (before > 10 && after > 10) zoom(before / after);
+        // le milieu des deux doigts se déplace de la moitié du déplacement de l'un d'eux
+        move(dragAction(tool, { fingers: pointers.size, shift, is3d: true }), dx / 2, dy / 2);
       }
       travel = Infinity;
     } else {
       travel += Math.hypot(dx, dy);
-      if (travel > 6) {
+      const action = dragAction(tool, { fingers: 1, shift, is3d: true });
+      if (travel > TAP_SLOP && action !== 'none') {
         if (!canvas.hasPointerCapture(e.pointerId)) canvas.setPointerCapture(e.pointerId);
-        presetId = null;
-        anim = null;
-        // le bateau suit le doigt : glisser vers la droite fait tourner la caméra vers bâbord
-        apply(
-          clampOrbit(
-            { ...orbit, azimuth: orbit.azimuth + dx * 0.4, elevation: orbit.elevation + dy * 0.3 },
-            maxDistance(),
-          ),
-        );
-        invalidate();
+        host.classList.add('grabbing');
+        move(action, dx, dy);
       }
     }
     p.x = e.clientX;
     p.y = e.clientY;
   });
   const end = (e: PointerEvent) => {
-    const wasTap = pointers.size === 1 && travel <= 6 && e.type === 'pointerup';
+    // clic ou toucher sans glisser : l'élément visé (Pointeur comme Main)
+    const wasTap = pointers.size === 1 && travel <= TAP_SLOP && e.type === 'pointerup';
     pointers.delete(e.pointerId);
     if (wasTap) {
-      const id = pick(e.clientX, e.clientY);
+      const id = pick(e.clientX, e.clientY, pickTolerance(e.pointerType));
       if (id) onSelect(id);
     }
     if (!pointers.size) {
+      host.classList.remove('grabbing');
       occludedAt = 0;
       invalidate();
     }
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'touch') {
+      hoverAt = null;
+      setHover(null);
+    }
+  });
   // molette sur la vue entière, noms flottants compris
   host.addEventListener(
     'wheel',
@@ -491,6 +615,18 @@ export function createView3d(host: HTMLElement, cb: View3dCallbacks): View3d {
     const id = (e.target as HTMLElement).closest<HTMLElement>('.lab3')?.dataset.id;
     if (id) onSelect(id);
   });
+
+  function setTool(t: ToolId): void {
+    tool = t;
+    host.classList.toggle('tool-pointer', t === 'pointer');
+    host.classList.toggle('tool-hand', t === 'hand');
+    host.dataset.tool = t;
+    if (t !== 'pointer') {
+      hoverAt = null;
+      setHover(null);
+    }
+  }
+  setTool('pointer');
 
   function zoom(factor: number): void {
     presetId = null;
@@ -519,6 +655,12 @@ export function createView3d(host: HTMLElement, cb: View3dCallbacks): View3d {
   const ro = new ResizeObserver(resize);
   ro.observe(host);
   void document.fonts?.ready.then(() => invalidate());
+
+  // crochet de test, invisible : l'élément qu'un clic (ou un toucher) désignerait en ce point de la page
+  Object.defineProperty(host, 'abalofePick', {
+    configurable: true,
+    value: (x: number, y: number, pointerType = 'mouse'): string | null => pick(x, y, pickTolerance(pointerType)),
+  });
 
   // crochet de test, invisible : un point de l'écran où un clic désigne l'élément demandé
   Object.defineProperty(host, 'abalofeHitPoint', {
@@ -559,6 +701,7 @@ export function createView3d(host: HTMLElement, cb: View3dCallbacks): View3d {
       goTo(presetOrbit(id, boat.frame, W / H));
     },
     zoomBy: zoom,
+    setTool,
     setActive(on) {
       active = on;
       if (on) resize();

@@ -11,6 +11,7 @@ import {
   MAX_ELEVATION,
   orbitFromEye,
   orbitPosition,
+  panOrbit,
   presetOrbit,
   projectPoint,
   type BoatFrame,
@@ -214,5 +215,28 @@ describe('projection des noms flottants', () => {
       selected: null,
     });
     expect(out.size).toBe(0);
+  });
+});
+
+describe('déplacer la vue 3D (outil Main, Maj + glisser ou deux doigts)', () => {
+  it('le point regardé suit le pointeur : il se déplace à l’écran du même nombre de pixels', () => {
+    const o: Orbit = { target: [0, 0, 2], azimuth: 215, elevation: 20, distance: 10 };
+    const moved = panOrbit(o, 60, -40, H);
+    const p = projectPoint(moved, o.target, W, H);
+    expect(p.x).toBeCloseTo(W / 2 + 60, 0);
+    expect(p.y).toBeCloseTo(H / 2 - 40, 0);
+    // la caméra garde son orientation et sa distance
+    expect(moved.azimuth).toBe(o.azimuth);
+    expect(moved.elevation).toBe(o.elevation);
+    expect(moved.distance).toBe(o.distance);
+  });
+
+  it('le point regardé reste dans la boîte du bateau : on ne perd pas le bateau de vue', () => {
+    const o: Orbit = { target: centre(frame), azimuth: 180, elevation: 20, distance: 10 };
+    const far = panOrbit(o, 5000, 5000, H, frame);
+    for (const k of [0, 1, 2] as const) {
+      expect(far.target[k]).toBeGreaterThanOrEqual(frame.lo[k] - 1e-9);
+      expect(far.target[k]).toBeLessThanOrEqual(frame.hi[k] + 1e-9);
+    }
   });
 });

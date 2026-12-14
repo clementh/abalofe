@@ -20,7 +20,12 @@ export type Shape =
   /** surface fermée, éventuellement percée (pont autour du cockpit) */
   | { kind: 'area'; points: readonly Point[]; holes?: readonly (readonly Point[])[] }
   /** petite pièce ponctuelle (poulie, manille, coin de voile) */
-  | { kind: 'dot'; at: Point; r: number };
+  | { kind: 'dot'; at: Point; r: number }
+  /**
+   * mousqueton au bout d'un fil (trapèze) : accroché en at, pendant dans la direction dir (vecteur unitaire), de
+   * longueur len ; dessiné assez grand pour rester visible quel que soit le zoom
+   */
+  | { kind: 'clip'; at: Point; dir: Point; len: number };
 
 export interface ElementView {
   shapes: readonly Shape[];
@@ -37,7 +42,9 @@ export type Solid =
   /** maillage de triangles (coque, voile, safran…) ; flat : surface mince, comme une voile ou un trampoline */
   | { kind: 'mesh'; vertices: readonly P3[]; faces: readonly Tri[]; flat?: boolean }
   /** petite pièce ponctuelle (poulie, manille, coin de voile) */
-  | { kind: 'ball'; at: P3; r: number };
+  | { kind: 'ball'; at: P3; r: number }
+  /** mousqueton au bout d'un fil (trapèze) : accroché en at, dans la direction dir (unitaire), de longueur len */
+  | { kind: 'clip'; at: P3; dir: P3; len: number };
 
 export interface ElementModel {
   solids: readonly Solid[];
