@@ -44,7 +44,7 @@ export function startShell(): void {
     ),
   );
   const game = startApp(nav.boat);
-  const understand = startUnderstand(nav.boat, nav.view);
+  const understand = startUnderstand(nav.boat, nav.view, (v) => setView(v));
 
   function setBoat(id: BoatId): void {
     nav.boat = id;
@@ -58,24 +58,26 @@ export function startShell(): void {
     if (btn?.dataset.id) setBoat(btn.dataset.id as BoatId);
   });
 
-  // ---------- vue du schéma ----------
+  // ---------- vue : schémas ou 3D ----------
   const VIEWS: [DiagramView, string][] = [
     ['top', 'Dessus'],
     ['side', 'Côté'],
+    ['3d', '3D'],
   ];
   ui.views.replaceChildren(
     ...VIEWS.map(([v, label]) =>
       h('button', { role: 'radio', 'data-view': v, 'aria-checked': String(v === nav.view) }, label),
     ),
   );
-  ui.views.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest('button');
-    const v = btn?.dataset.view as DiagramView | undefined;
-    if (!v) return;
+  function setView(v: DiagramView): void {
     nav.view = v;
-    for (const b of ui.views.children) b.setAttribute('aria-checked', String(b === btn));
+    for (const b of ui.views.children) b.setAttribute('aria-checked', String((b as HTMLElement).dataset.view === v));
     understand.setView(v);
     saveNav(nav);
+  }
+  ui.views.addEventListener('click', (e) => {
+    const v = (e.target as HTMLElement).closest('button')?.dataset.view as DiagramView | undefined;
+    if (v) setView(v);
   });
 
   // ---------- écrans ----------

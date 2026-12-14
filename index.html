@@ -188,7 +188,7 @@
           </div>
           <p class="dia-caption">Au près bâbord amures, vent de bâbord.</p>
         </div>
-        <div class="fig diagram">
+        <div class="fig diagram" id="diagram-fig">
           <svg id="diagram" role="group" aria-label="Schéma du bateau" data-zoom="1"></svg>
           <div class="zoom" role="group" aria-label="Zoom du schéma">
             <button id="zoom-out" aria-label="Dézoomer" title="Dézoomer">−</button>
@@ -200,9 +200,37 @@
             </button>
           </div>
         </div>
-        <p class="note">
+        <div class="view3d" id="view3d" hidden>
+          <div class="v3-presets" role="group" aria-label="Vues de la caméra">
+            <button id="v3-recenter" title="Revenir à la vue de départ : trois quarts arrière, côté au vent">
+              Recentrer
+            </button>
+            <button data-preset="stern" aria-pressed="false">Arrière</button>
+            <button data-preset="bow" aria-pressed="false">Avant</button>
+            <button data-preset="abeam" aria-pressed="false">Travers</button>
+            <button data-preset="top" aria-pressed="false">Dessus</button>
+            <button data-preset="helm" aria-pressed="false">Place du barreur</button>
+          </div>
+          <div class="fig v3-stage" id="view3d-stage">
+            <div class="zoom" role="group" aria-label="Zoom de la vue 3D">
+              <button id="v3-zoom-out" aria-label="Dézoomer" title="Dézoomer">−</button>
+              <button id="v3-zoom-in" aria-label="Zoomer" title="Zoomer">+</button>
+            </div>
+            <p class="v3-loading" id="view3d-loading" hidden>Chargement de la vue 3D…</p>
+            <div class="v3-msg" id="view3d-msg" role="alert" hidden>
+              <p id="view3d-msg-text"></p>
+              <button id="view3d-back">Revenir aux schémas</button>
+            </div>
+          </div>
+        </div>
+        <p class="note" id="note-diagram">
           Schémas et fiches à valider par un moniteur. Pince ou utilise la molette pour zoomer, glisse pour déplacer le
           schéma. En pointillé : ce qui est caché dans cette vue (sous l'eau, sous le pont, derrière la voile).
+        </p>
+        <p class="note" id="note-3d" hidden>
+          Vue 3D et fiches à valider par un moniteur. Glisse pour tourner autour du bateau, pince ou utilise la molette
+          pour zoomer. Les noms estompés sont cachés par la coque ou une voile ; sous l'eau, on voit la dérive et le
+          safran par transparence. Le temps est figé : le bateau ne bouge pas.
         </p>
       </section>
       <aside class="side">

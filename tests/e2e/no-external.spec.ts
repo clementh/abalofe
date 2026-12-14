@@ -79,7 +79,7 @@ test('chargement et partie sans aucune requête vers un autre hôte que le serve
   await expect(page.locator('#hud')).toContainText('bouées');
   await page.waitForTimeout(500);
 
-  // le module Comprendre : schémas, fiches, deux vues, noms masqués
+  // le module Comprendre : schémas, fiches, deux vues, noms masqués, puis la vue 3D
   await page.locator('#home-button').click();
   await page.locator('#tile-understand').click();
   await page.locator('#legend button.name[data-id="boom"]').click();
@@ -88,6 +88,17 @@ test('chargement et partie sans aucune requête vers un autre hôte que le serve
   await page.locator('#hide-names').check();
   await page.locator('#zoom-in').click();
   await page.waitForTimeout(300);
+
+  // la vue 3D (three.js, chargée à la demande) : aucune ressource externe non plus (pas de modèle ni de texture)
+  await page.locator('#views button[data-view="3d"]').click();
+  await expect(page.locator('#view3d-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+  for (const p of ['stern', 'bow', 'abeam', 'top', 'helm'])
+    await page.locator(`#view3d button[data-preset="${p}"]`).click();
+  await page.locator('#boats button').nth(4).click();
+  await expect(page.locator('#view3d-stage')).toHaveAttribute('data-boat', 'hobie16');
+  await page.locator('#hide-names').uncheck();
+  await page.locator('#schema-only').click();
+  await page.waitForTimeout(500);
 
   // les polices embarquées se chargent depuis le serveur local (le navigateur ne les charge qu'à la demande :
   // on force le chargement)

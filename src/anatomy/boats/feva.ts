@@ -5,6 +5,7 @@ import type { BoatSource } from '../anatomy';
 import { dinghy } from '../dinghy';
 import { area, area3, dots3, lerp3, line3, merge, type P3, rect, views } from '../geometry';
 import { sail } from '../sail';
+import { box, model, prism, tube } from '../solids';
 import type { Point } from '../types';
 
 export function feva(): BoatSource {
@@ -85,6 +86,12 @@ export function feva(): BoatSource {
     [mx + 0.08, 0.08],
   ];
   const sockTop: Point[] = rect(mx + 0.08, chuteMouth[0] + 0.1, -0.09, 0.09);
+  // en 3D, la chaussette est un tube de l'ouverture (sur le pont avant) jusqu'au fond de la coque, vers le mât
+  const sockLine: P3[] = [
+    [chuteMouth[0] + 0.02, 0, sheer(chuteMouth[0]) - 0.02],
+    [chuteMouth[0] - 0.1, 0, sheer(chuteMouth[0]) * 0.55],
+    [mx + 0.14, 0, 0.12],
+  ];
 
   // réserves : caissons sous le pont avant et sur les côtés du cockpit
   const bowBox = Array.from({ length: 10 }, (_, i): Point => {
@@ -128,6 +135,13 @@ export function feva(): BoatSource {
             ],
             hidden: true,
           },
+          model([
+            prism([...bowBox, ...bowBox.map(([x, y]): Point => [x, -y]).reverse()], ([x, y], t) => [
+              x,
+              y,
+              t ? sheer(x) - 0.05 : 0.06 + (0.04 * (x - 0.45)) / (l - 0.8),
+            ]),
+          ]),
         ),
         specific: 'Caissons étanches intégrés à la coque.',
       },
@@ -225,7 +239,7 @@ export function feva(): BoatSource {
       { id: 'telltales', geo: geo.telltales },
       {
         id: 'jib',
-        geo: area3(jib.outline),
+        geo: area3(jib.outline, { bulge: [0, jib.spec.camber * 0.8, 0] }),
         specific: 'Hissé par sa propre drisse, bloquée au pied du mât.',
       },
       {
@@ -233,6 +247,12 @@ export function feva(): BoatSource {
         geo: views(
           { shapes: [area(sockTop.map(([x, y]): Point => [x - 0.02, y * 0.6]))], hidden: true },
           { shapes: [area(sock.map(([x, z]): Point => [x - 0.03, z + 0.02]))], hidden: true },
+          model([
+            tube(
+              sockLine.map(([x, y, z]): P3 => [x - 0.03, y, z + 0.02]),
+              0.055,
+            ),
+          ]),
         ),
         specific: 'Au près, il reste rangé dans la chaussette : on ne le hisse qu’aux allures portantes.',
       },
@@ -252,6 +272,18 @@ export function feva(): BoatSource {
             shapes: [1, -1].map((s) => area(rect(cpX - 0.05, cpX + 0.05, s * (hb(cpX) - 0.09), s * (hb(cpX) - 0.02)))),
           },
           { shapes: [area(rect(cpX - 0.03, cpX + 0.03, sheer(cpX) - 0.02, sheer(cpX) + 0.12))] },
+          model(
+            [1, -1].map((s) =>
+              box(
+                cpX - 0.03,
+                cpX + 0.03,
+                s * (hb(cpX) - 0.08),
+                s * (hb(cpX) - 0.03),
+                sheer(cpX) - 0.02,
+                sheer(cpX) + 0.12,
+              ),
+            ),
+          ),
         ),
         specific: 'Ridoirs à trous : on change de trou pour raccourcir ou allonger le hauban.',
       },
@@ -269,6 +301,7 @@ export function feva(): BoatSource {
             ],
           },
           { shapes: [area(sock)], hidden: true },
+          model([tube(sockLine, 0.09)], [chuteMouth[0], 0, sheer(chuteMouth[0])]),
         ),
         specific: 'Son ouverture est sur le pont avant ; la poche descend sous le pont.',
       },

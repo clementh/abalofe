@@ -34,6 +34,8 @@ export interface PlaceOptions {
   soft?: readonly Box[];
   /** marge au bord du cadre et entre étiquettes (px) */
   pad?: number;
+  /** distance maximale entre l'étiquette et son point d'attache (px) : au-delà, l'étiquette n'est pas affichée */
+  maxRadius?: number;
 }
 
 const RADII = [6, 16, 30, 48, 70, 96, 126, 160, 200, 250, 310, 380];
@@ -64,6 +66,7 @@ export function placeLabels(
     });
     const tryPlace = (soft: readonly Box[]): Box | null => {
       for (const r of RADII) {
+        if (o.maxRadius !== undefined && r > o.maxRadius) break;
         for (const t of dirs) {
           const c = Math.cos(t);
           const s = Math.sin(t);

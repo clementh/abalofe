@@ -6,6 +6,7 @@ import type { BoatSource, ItemSpec } from '../anatomy';
 import { catamaran, type CatDims } from '../catamaran';
 import { area, area3, dot, dots3, lerp3, line, line3, merge, type P3, rect, views } from '../geometry';
 import { sail } from '../sail';
+import { ball, box, model, tube } from '../solids';
 import type { Point } from '../types';
 
 function common(dims: CatDims, two: boolean): { items: ItemSpec[]; parts: ReturnType<typeof catamaran> } {
@@ -230,7 +231,7 @@ export function hobie16(): BoatSource {
   const extra: ItemSpec[] = [
     {
       id: 'jib',
-      geo: area3(jib.outline),
+      geo: area3(jib.outline, { bulge: [0, jib.spec.camber * 0.8, 0] }),
       specific: 'Foc latté, amuré au pied de l’étai ; ses écoutes passent par les chariots de foc.',
     },
     {
@@ -250,6 +251,18 @@ export function hobie16(): BoatSource {
           ],
         },
         { shapes: [area(rect(fb - 0.05, fb + 0.09, dims.beamZ + 0.04, dims.beamZ + 0.1))] },
+        model([
+          tube(
+            [
+              [fb + 0.02, -beamHalf, dims.beamZ + 0.055],
+              [fb + 0.02, beamHalf, dims.beamZ + 0.055],
+            ],
+            0.015,
+          ),
+          ...[1, -1].map((s) =>
+            box(fb - 0.03, fb + 0.07, s * carY - 0.06, s * carY + 0.06, dims.beamZ + 0.04, dims.beamZ + 0.1),
+          ),
+        ]),
       ),
     },
     {
@@ -259,6 +272,13 @@ export function hobie16(): BoatSource {
         {
           shapes: [area(rect(fb + 0.05, fb + 0.2, dims.beamZ + 0.08, dims.beamZ + 0.14))],
         },
+        model([
+          tube(
+            limiterArc.map(([x, y]): P3 => [x, y, dims.beamZ + 0.11]),
+            0.012,
+          ),
+          ball([fb + 0.16, 0, dims.beamZ + 0.11], 0.03),
+        ]),
       ),
     },
   ];

@@ -11,8 +11,12 @@ describe('navigation mémorisée', () => {
     });
   });
 
+  it('la vue 3D est mémorisée comme les schémas', () => {
+    expect(parseNav({ module: 'understand', boat: 'ilca', view: '3d' }).view).toBe('3d');
+  });
+
   it('première visite ou valeur abîmée : accueil, Optimist, vue de dessus', () => {
-    for (const v of [{}, null, 'x', { module: 'quiz', boat: 'trimaran', view: '3d' }])
+    for (const v of [{}, null, 'x', { module: 'quiz', boat: 'trimaran', view: 'perspective' }])
       expect(parseNav(v)).toEqual({ module: null, boat: 'optimist', view: 'top' });
   });
 });

@@ -86,7 +86,7 @@ export function mainsailParts(
     line3([p, [p[0] - 0.16, p[1] + 0.01, p[2] - 0.02]], { hiddenTop: true }),
   );
   return {
-    mainsail: area3(s.outline),
+    mainsail: area3(s.outline, { bulge: [0, s.spec.camber * 0.8, 0] }),
     head: area3([
       head,
       [head[0] - 0.14, head[1] + 0.01, head[2] - 0.02],

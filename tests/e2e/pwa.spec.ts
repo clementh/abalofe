@@ -1,5 +1,5 @@
 // Mode PWA : le site s'installe sur l'écran d'accueil (iPad, iPhone, Android) et fonctionne hors ligne après une
-// première visite en ligne.
+// première visite en ligne, vue 3D comprise.
 import { expect, test } from '@playwright/test';
 
 interface Manifest {
@@ -76,6 +76,15 @@ test('après une première visite, le jeu se recharge et fonctionne hors ligne',
   await expect(page.locator('#diagram')).toHaveAttribute('aria-label', /de côté/);
   await page.goto('/#comprendre');
   await expect(page.locator('#understand')).toBeVisible();
+
+  // la vue 3D, chargée à la demande, est elle aussi dans le cache : elle s'ouvre hors ligne
+  await page.locator('#views button[data-view="3d"]').click();
+  await expect(page.locator('#view3d-stage')).toHaveAttribute('data-ready', 'true', { timeout: 15_000 });
+  await expect(page.locator('#view3d-msg')).toBeHidden();
+  await page.locator('#legend button.name[data-id="boom"]').click();
+  await expect(page.locator('#sheet-name')).toHaveText('Bôme');
+  await page.locator('#view3d button[data-preset="top"]').click();
+  await expect(page.locator('#view3d-stage')).toHaveAttribute('data-preset', 'top');
   await context.setOffline(false);
   expect(errors).toEqual([]);
 });

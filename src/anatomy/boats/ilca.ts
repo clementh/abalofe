@@ -4,6 +4,7 @@ import { BOATS } from '../../boats/boats';
 import type { BoatSource } from '../anatomy';
 import { dinghy } from '../dinghy';
 import { area, dots3, line3, type P3, views } from '../geometry';
+import { model, prism } from '../solids';
 import type { Point } from '../types';
 
 export function ilca(): BoatSource {
@@ -98,6 +99,7 @@ export function ilca(): BoatSource {
             ],
             hidden: true,
           },
+          model([prism(buoyTop, ([x, y], t) => [x, y, t ? sheer(x) - 0.05 : 0.05 + (0.03 * (x - 0.35)) / (l - 0.6)])]),
         ),
         specific: 'La coque est fermée : tout son volume intérieur forme la réserve.',
       },
