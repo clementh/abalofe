@@ -18,6 +18,8 @@ L'accueil propose deux modules ; le bateau choisi est le même dans les deux.
   ouvre sa fiche : à quoi il sert, comment on le règle (**réglage statique** à terre ou **dynamique** en navigation),
   sa particularité sur ce bateau.
 - « Masquer les noms » remplace les noms par des numéros pour se tester ; « Voir le nom » donne la réponse.
+- « Schéma seul » ne montre que le dessin, sans noms ni traits ; les cases de familles filtrent ce qui est dessiné
+  (l'accastillage, fait de petites pièces, est masqué au départ).
 - Zoom au doigt, à la molette ou aux boutons pour atteindre les petites pièces.
 
 **Mettre en application** : barrer avec son poids.

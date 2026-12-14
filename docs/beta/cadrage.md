@@ -11,6 +11,11 @@ L'application comporte deux modules :
 - **Comprendre** : l'anatomie et le fonctionnement de chacun des 5 bateaux (Optimist, RS Feva, ILCA, Hobie Cat 14,
   Hobie Cat 16).
 
+**Principe du module Comprendre : on ne joue pas, on comprend ce qui fait quoi, comment et pourquoi.** Pas de
+score ni de chrono. Le temps y est toujours figé ; un bouton « Laisser filer le temps », actif tant qu'on le maintient
+appuyé, permet d'observer l'évolution (rotation du bateau, dessalage…) ; dès qu'on le lâche, le temps se fige de
+nouveau.
+
 ## Décisions
 
 1. **Réglages statiques et dynamiques**, au sens des clubs de voile :
@@ -20,8 +25,9 @@ L'application comporte deux modules :
      de l'équipage, gîte.
    Partout où un effet est affiché, l'application indique s'il vient d'un réglage statique ou dynamique.
 2. **Familles d'éléments** : coque et appendices, mâture (espars), gréement dormant, gréement courant, voilure,
-   accastillage. Une couleur par famille. Les fiches de chaque bateau sont rédigées par l'agent et **validées par
-   Clément (moniteur)** ; tant qu'elles ne le sont pas, elles portent la mention « à valider par un moniteur ».
+   accastillage. Une couleur par famille. Les fiches de chaque bateau sont rédigées par l'agent et seront **validées par des
+   moniteurs** que Clément consultera ; tant qu'elles ne le sont pas, elles portent la mention « à valider par un
+   moniteur ». On avance sans attendre cette validation ; les points en suspens sont listés dans `a-valider.md`.
    Respecter les particularités : livarde et mât non haubané sur l'Optimist, mât autoporteur de l'ILCA (pas de
    gréement dormant), pas de dérive sur les Hobie Cat 14 et 16 (coques asymétriques), gennaker et bout-dehors du
    RS Feva, foc et deux trapèzes du Hobie Cat 16.
@@ -42,7 +48,7 @@ L'application comporte deux modules :
 | 0 | Préparation | Retrait du fichier unique ; tests navigateur sur le build normal ; ce cadrage dans `docs/beta/` |
 | 1 | Deux modules + schémas | Accueil à deux modules ; Comprendre : vues de dessus et de côté, éléments cliquables par famille, fiches, case « masquer les noms » |
 | 2 | Vue 3D | Vue à la 3ᵉ personne de chaque bateau (three.js), mêmes éléments cliquables et mêmes fiches |
-| 3 | Temps arrêté | Direction et force du vent, angle au vent, vitesse (plafonnée par le modèle, marche arrière comprise), angle de barre, **gîte**, écoute, dérive, poids ; affichage de toutes les forces et du comportement qui en résulte (avancer, reculer, lofer, abattre, gîter, redresser), origine statique ou dynamique de chaque effet |
+| 3 | Temps arrêté | Direction et force du vent, angle au vent, vitesse (plafonnée par le modèle, marche arrière comprise), angle de barre, **gîte**, écoute, dérive, poids ; affichage de toutes les forces et du comportement qui en résulte (avancer, reculer, lofer, abattre, gîter, redresser), origine statique ou dynamique de chaque effet ; bouton à maintenir « Laisser filer le temps » pour voir le bateau tourner, accélérer, gîter ou dessaler, figé de nouveau au relâchement |
 | 4 | Virer et empanner | Défi : virer de bord et empanner sans safran, par le seul déplacement de l'équipage |
 | 5 | Mode moniteur | À préciser : projection sur grand écran, bateau et défi imposés, commentaire |
 
