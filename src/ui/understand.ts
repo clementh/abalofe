@@ -1,5 +1,5 @@
 // Module « Comprendre » : schéma du bateau (vue de dessus ou de côté), légende par famille, fiche de l'élément choisi,
-// case « Masquer les noms » pour se tester, zoom au doigt, à la molette ou aux boutons.
+// case « Masquer les noms » pour se tester, bouton « Schéma seul », zoom au doigt, à la molette ou aux boutons.
 import { ANATOMY } from '../anatomy/anatomy';
 import { FAMILIES, FAMILY_IDS } from '../anatomy/families';
 import { maskName } from '../anatomy/mask';
@@ -7,6 +7,7 @@ import type { AnatomyElement, FamilyId, ViewId } from '../anatomy/types';
 import { BOATS, type BoatId } from '../boats/boats';
 import { createDiagram } from '../render/diagram';
 import { el, h } from './dom';
+import { loadUnderstandPrefs, saveUnderstandPrefs } from './storage';
 
 /** « Sur l'Optimist », « Sur le RS Feva »… */
 const ON_BOAT: Record<BoatId, string> = {
@@ -29,6 +30,7 @@ export function startUnderstand(initialBoat: BoatId, initialView: ViewId): Under
     legend: el('legend'),
     sheet: el('sheet'),
     hideNames: el<HTMLInputElement>('hide-names'),
+    schemaOnly: el<HTMLButtonElement>('schema-only'),
     zoomIn: el<HTMLButtonElement>('zoom-in'),
     zoomOut: el<HTMLButtonElement>('zoom-out'),
     zoomReset: el<HTMLButtonElement>('zoom-reset'),
@@ -38,7 +40,11 @@ export function startUnderstand(initialBoat: BoatId, initialView: ViewId): Under
   let selected: string | null = null;
   let masked = false;
   let revealed = false;
-  const hidden = new Set<FamilyId>();
+  // familles masquées et « Schéma seul » : mémorisés sur l'appareil (accastillage masqué par défaut)
+  const prefs = loadUnderstandPrefs();
+  const hidden = new Set<FamilyId>(prefs.hiddenFamilies);
+  let schemaOnly = prefs.schemaOnly;
+  const savePrefs = () => saveUnderstandPrefs({ hiddenFamilies: [...hidden], schemaOnly });
 
   const diagram = createDiagram(ui.svg, (id) => select(id, false));
   const anatomy = () => ANATOMY[boat];
@@ -52,6 +58,7 @@ export function startUnderstand(initialBoat: BoatId, initialView: ViewId): Under
       selected,
       hiddenFamilies: new Set(hidden),
       masked,
+      schemaOnly,
     });
     ui.svg.dataset.zoom = diagram.zoom.toFixed(2).replace(/\.?0+$/, '');
   }
@@ -111,6 +118,7 @@ export function startUnderstand(initialBoat: BoatId, initialView: ViewId): Under
     else hidden.add(f);
     const list = box.closest('section')?.querySelector('ul');
     if (list) list.hidden = !box.checked;
+    savePrefs();
     syncDiagram();
   });
 
@@ -188,6 +196,15 @@ export function startUnderstand(initialBoat: BoatId, initialView: ViewId): Under
     revealed = false;
     buildLegend();
     renderSheet();
+    syncDiagram();
+  });
+
+  const showSchemaOnly = () => ui.schemaOnly.setAttribute('aria-pressed', String(schemaOnly));
+  showSchemaOnly();
+  ui.schemaOnly.addEventListener('click', () => {
+    schemaOnly = !schemaOnly;
+    showSchemaOnly();
+    savePrefs();
     syncDiagram();
   });
 

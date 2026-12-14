@@ -16,6 +16,9 @@ Fiche de comportement attendu, à valider par Clément avant le code.
   bateaux, pour comparer).
 - À côté (en dessous sur téléphone) : la **légende par famille**, une couleur par famille, chaque nom cliquable.
 - Une case à cocher **« Masquer les noms »** et une case par famille pour n'afficher que certaines familles.
+  **L'accastillage est masqué par défaut** (case décochée à l'ouverture).
+- Un bouton **« Schéma seul »** masque tout ce qui n'est pas le dessin : étiquettes, traits de rappel, pastilles
+  numérotées. Le dessin reste cliquable et ouvre la fiche.
 - Zoom (pincer, molette, boutons + / −) et déplacement du schéma, pour atteindre les petits éléments (manilles,
   taquets).
 
@@ -59,8 +62,8 @@ Fiche de comportement attendu, à valider par Clément avant le code.
 - **Hobie Cat 16** : comme le 14, plus foc et écoute de foc, chariots de foc, deux trapèzes, limiteur de rotation de
   mât.
 
-Les textes des fiches sont rédigés par l'agent, marqués « à valider par un moniteur », et relus par Clément dans la
-PR.
+Les textes des fiches sont rédigés par l'agent et marqués « à valider par un moniteur » ; la validation par des
+moniteurs viendra plus tard (voir `a-valider.md`).
 
 ## Ce qui sera vérifié
 

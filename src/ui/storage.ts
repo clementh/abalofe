@@ -1,4 +1,6 @@
 // Records locaux (un navigateur, un joueur). Le stockage peut être indisponible : on ne plante jamais.
+import { isFamilyId } from '../anatomy/families';
+import type { FamilyId } from '../anatomy/types';
 import { BOAT_IDS, type BoatId } from '../boats/boats';
 
 const KEY = 'abalofe-records';
@@ -84,5 +86,39 @@ export function saveNav(n: Nav): void {
     localStorage.setItem(NAV, JSON.stringify(n));
   } catch {
     // navigation non mémorisée : sans conséquence
+  }
+}
+
+// Préférences du module Comprendre : familles masquées et mode « Schéma seul ».
+const UNDERSTAND = 'abalofe-understand';
+
+export interface UnderstandPrefs {
+  hiddenFamilies: FamilyId[];
+  /** dessin seul : ni étiquettes, ni traits de rappel, ni pastilles */
+  schemaOnly: boolean;
+}
+
+/** Lit les préférences mémorisées ; sans préférence, l'accastillage est masqué (petites pièces, à voir ensuite). */
+export function parseUnderstandPrefs(v: unknown): UnderstandPrefs {
+  const o = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
+  const hiddenFamilies = Array.isArray(o.hiddenFamilies)
+    ? [...new Set(o.hiddenFamilies.filter(isFamilyId))]
+    : (['fittings'] as FamilyId[]);
+  return { hiddenFamilies, schemaOnly: o.schemaOnly === true };
+}
+
+export function loadUnderstandPrefs(): UnderstandPrefs {
+  try {
+    return parseUnderstandPrefs(JSON.parse(localStorage.getItem(UNDERSTAND) ?? 'null'));
+  } catch {
+    return parseUnderstandPrefs(null);
+  }
+}
+
+export function saveUnderstandPrefs(p: UnderstandPrefs): void {
+  try {
+    localStorage.setItem(UNDERSTAND, JSON.stringify(p));
+  } catch {
+    // préférence non mémorisée : sans conséquence
   }
 }

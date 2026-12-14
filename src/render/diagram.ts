@@ -1,5 +1,5 @@
 // Schéma SVG d'un bateau (module « Comprendre ») : éléments cliquables colorés par famille, étiquettes (noms ou
-// pastilles numérotées), élément sélectionné en surbrillance, zoom et déplacement. Le dessin est recalculé en pixels à
+// pastilles numérotées, ou aucune en « Schéma seul »), élément sélectionné en surbrillance, zoom et déplacement. Le dessin est recalculé en pixels à
 // chaque changement de zoom : traits et pastilles gardent la même épaisseur quel que soit le zoom.
 import { FAMILIES } from '../anatomy/families';
 import type { AnatomyElement, BoatAnatomy, FamilyId, Shape, ViewId } from '../anatomy/types';
@@ -26,6 +26,8 @@ export interface DiagramState {
   hiddenFamilies: ReadonlySet<FamilyId>;
   /** mode révision : pastilles numérotées à la place des noms */
   masked: boolean;
+  /** dessin seul : ni étiquettes, ni traits de rappel, ni pastilles */
+  schemaOnly: boolean;
 }
 
 export interface Diagram {
@@ -149,6 +151,7 @@ export function createDiagram(svg: SVGSVGElement, onSelect: (id: string) => void
     const s = st;
     svg.classList.toggle('has-sel', s.selected !== null);
     svg.classList.toggle('masked', s.masked);
+    svg.classList.toggle('schema-only', s.schemaOnly);
     svg.setAttribute('aria-label', `Schéma : ${s.boatName}, vue ${s.view === 'top' ? 'de dessus' : 'de côté'}`);
     for (const n of nodes) {
       const off = s.hiddenFamilies.has(n.e.family);
@@ -295,6 +298,13 @@ export function createDiagram(svg: SVGSVGElement, onSelect: (id: string) => void
   function placeAllLabels(): void {
     if (!st) return;
     const s = st;
+    if (s.schemaOnly) {
+      for (const n of nodes) {
+        n.label.style.display = 'none';
+        n.lead.style.display = 'none';
+      }
+      return;
+    }
     const visible = nodes.filter((n) => !s.hiddenFamilies.has(n.e.family));
     const ordered = [...visible].sort((a, b) => {
       if (a.e.id === s.selected) return -1;

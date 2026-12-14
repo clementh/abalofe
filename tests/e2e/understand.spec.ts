@@ -143,6 +143,69 @@ test('les cases de famille n’affichent que les familles choisies', async ({ pa
   await expect(page.locator('#legend')).toContainText('Pas de gréement dormant');
 });
 
+test('à la première ouverture, l’accastillage est masqué ; le choix des familles est mémorisé', async ({ page }) => {
+  await openUnderstand(page);
+  const fittings = page.locator('#legend input[data-family="fittings"]');
+  await expect(fittings).not.toBeChecked();
+  for (const f of ['hull', 'spars', 'running', 'sails'])
+    await expect(page.locator(`#legend input[data-family="${f}"]`)).toBeChecked();
+  for (const g of await page.locator('#diagram .el[data-family="fittings"]').all()) await expect(g).toBeHidden();
+  await expect(page.locator('#legend button.name[data-id="blocks"]')).toBeHidden();
+  await expect(page.locator('#diagram .lab[data-id="blocks"]')).toBeHidden();
+
+  await fittings.check();
+  await expect(page.locator('#diagram .el[data-id="blocks"]')).toBeVisible();
+  await page.locator('#legend input[data-family="sails"]').uncheck();
+  await page.reload();
+  await expect(page.locator('#understand')).toBeVisible();
+  await expect(page.locator('#legend input[data-family="fittings"]')).toBeChecked();
+  await expect(page.locator('#legend input[data-family="sails"]')).not.toBeChecked();
+  await expect(page.locator('#diagram .el[data-id="mainsail"]')).toBeHidden();
+});
+
+test('« Schéma seul » masque étiquettes, traits et pastilles ; le dessin reste cliquable', async ({ page }) => {
+  await openUnderstand(page);
+  const only = page.locator('#schema-only');
+  await expect(only).toHaveText('Schéma seul');
+  await expect(only).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#diagram .lab[data-id="mast"]')).toBeVisible();
+  await expect(page.locator('#diagram .lead').first()).toBeVisible();
+
+  await only.click();
+  await expect(only).toHaveAttribute('aria-pressed', 'true');
+  for (const sel of ['#diagram .lab', '#diagram .lead', '#diagram .leader', '#diagram .anchor'])
+    for (const n of await page.locator(sel).all()) await expect(n).toBeHidden();
+  // les filtres de familles s'appliquent toujours
+  await expect(page.locator('#diagram .el[data-id="blocks"]')).toBeHidden();
+  await expect(page.locator('#diagram .el[data-id="mast"]')).toBeVisible();
+
+  // le dessin ouvre la fiche
+  await clickSchemaElement(page, 'boom');
+  await expect(page.locator('#sheet-name')).toHaveText('Bôme');
+  await expect(page.locator('#diagram .el[data-id="boom"]')).toHaveClass(/\bsel\b/);
+
+  // avec « Masquer les noms », ni nom ni pastille sur le dessin ; la fiche garde le nom caché
+  await page.locator('#hide-names').check();
+  for (const n of await page.locator('#diagram .lab').all()) await expect(n).toBeHidden();
+  await clickSchemaElement(page, 'sprit');
+  await expect(page.locator('#sheet-name')).toHaveCount(0);
+  await expect(page.locator('#reveal-name')).toBeVisible();
+  await page.locator('#hide-names').uncheck();
+
+  // préférence conservée au rechargement
+  await page.reload();
+  await expect(page.locator('#schema-only')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#diagram .lab[data-id="mast"]')).toBeHidden();
+
+  // au clavier
+  await page.locator('#schema-only').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#schema-only')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#diagram .lab[data-id="mast"]')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#schema-only')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('vues Dessus et Côté ; un élément caché dans une vue est en pointillé', async ({ page }) => {
   await openUnderstand(page);
   const top = page.locator('#views button[data-view="top"]');

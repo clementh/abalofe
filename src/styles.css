@@ -650,6 +650,33 @@ section.rules[hidden],
   accent-color: var(--acc);
   margin: 0;
 }
+.dia-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toggle[aria-pressed='true'] {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+}
+.toggle::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  vertical-align: 0;
+}
+.toggle[aria-pressed='true']::before {
+  background: currentColor;
+}
+#diagram.schema-only .labels,
+#diagram.schema-only .leaders {
+  display: none;
+}
 .dia-caption {
   margin: 0;
   color: var(--muted);

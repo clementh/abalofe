@@ -175,7 +175,17 @@
     <main class="understand" id="understand" hidden>
       <section class="dia-col">
         <div class="dia-tools">
-          <label class="check"><input type="checkbox" id="hide-names" /> Masquer les noms</label>
+          <div class="dia-toggles">
+            <label class="check"><input type="checkbox" id="hide-names" /> Masquer les noms</label>
+            <button
+              id="schema-only"
+              class="toggle"
+              aria-pressed="false"
+              title="Ne montrer que le dessin : ni noms, ni traits, ni numéros"
+            >
+              Schéma seul
+            </button>
+          </div>
           <p class="dia-caption">Au près bâbord amures, vent de bâbord.</p>
         </div>
         <div class="fig diagram">
