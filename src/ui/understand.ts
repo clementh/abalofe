@@ -1,6 +1,8 @@
 // Module « Comprendre » : schéma du bateau (vue de dessus ou de côté) ou vue 3D, légende par famille, fiche de
 // l'élément choisi, case « Masquer les noms » pour se tester, bouton « Schéma seul », zoom au doigt, à la molette ou
-// aux boutons. La vue 3D (three.js) n'est chargée qu'à sa première ouverture : le jeu et les schémas ne la chargent pas.
+// aux boutons. Outils Pointeur (viser et sélectionner, nom de l'élément visé à côté du curseur) et Main (déplacer la
+// vue), au choix mémorisé ; touches V et H, barre d'espace maintenue pour passer en Main le temps d'un glissé.
+// La vue 3D (three.js) n'est chargée qu'à sa première ouverture : le jeu et les schémas ne la chargent pas.
 // On n'en importe ici que des types (effacés à la compilation).
 import { ANATOMY } from '../anatomy/anatomy';
 import { FAMILIES, FAMILY_IDS } from '../anatomy/families';
@@ -10,8 +12,9 @@ import { BOATS, type BoatId } from '../boats/boats';
 import type { PresetId } from '../render/3d/camera';
 import type { View3d } from '../render/3d/view3d';
 import { createDiagram } from '../render/diagram';
+import { spaceGrabs, toolForKey, type ToolId } from '../render/tools';
 import { el, h } from './dom';
-import { loadUnderstandPrefs, saveUnderstandPrefs, type DiagramView } from './storage';
+import { loadTool, loadUnderstandPrefs, saveTool, saveUnderstandPrefs, type DiagramView } from './storage';
 
 /** « Sur l'Optimist », « Sur le RS Feva »… */
 const ON_BOAT: Record<BoatId, string> = {
@@ -59,6 +62,8 @@ export function startUnderstand(
     zoomOut3d: el<HTMLButtonElement>('v3-zoom-out'),
     noteDiagram: el('note-diagram'),
     note3d: el('note-3d'),
+    tools: [...document.querySelectorAll<HTMLButtonElement>('#tools button[data-tool]')],
+    tip: el('hover-tip'),
   };
   let boat: BoatId = initialBoat;
   let mode: DiagramView = initialView;
@@ -74,7 +79,28 @@ export function startUnderstand(
   let schemaOnly = prefs.schemaOnly;
   const savePrefs = () => saveUnderstandPrefs({ hiddenFamilies: [...hidden], schemaOnly });
 
-  const diagram = createDiagram(ui.svg, (id) => select(id, false));
+  // ---------- outils Pointeur et Main ----------
+  let chosenTool: ToolId = loadTool();
+  let spaceHeld = false;
+  let overView = false;
+  const tool = (): ToolId => (spaceHeld ? 'hand' : chosenTool);
+
+  // infobulle : nom de l'élément visé par le Pointeur, à côté du curseur (jamais en mode « Masquer les noms »)
+  function showTip(id: string | null, x: number, y: number): void {
+    const e = id && !masked && tool() === 'pointer' ? find(id) : undefined;
+    if (!e) {
+      ui.tip.hidden = true;
+      return;
+    }
+    ui.tip.textContent = e.name;
+    ui.tip.className = `hover-tip fam-${e.family}`;
+    ui.tip.hidden = false;
+    const w = ui.tip.offsetWidth;
+    const left = x + 16 + w > window.innerWidth - 4 ? x - 12 - w : x + 16;
+    ui.tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(y + 18)}px)`;
+  }
+
+  const diagram = createDiagram(ui.svg, { onSelect: (id) => select(id, false), onHover: showTip });
   const anatomy = () => ANATOMY[boat];
   const find = (id: string | null): AnatomyElement | undefined => anatomy().elements.find((e) => e.id === id);
 
@@ -111,7 +137,9 @@ export function startUnderstand(
           v3 = m.createView3d(ui.stage, {
             onSelect: (id) => select(id, false),
             onPreset: (p) => showPreset(p),
+            onHover: showTip,
           });
+          v3.setTool(tool());
           v3.setActive(active && mode === '3d');
           sync3d();
         } catch (err) {
@@ -151,6 +179,7 @@ export function startUnderstand(
     ui.noteDiagram.hidden = is3d;
     ui.note3d.hidden = !is3d;
     if (!is3d) ui.msg.hidden = true;
+    ui.tip.hidden = true;
     if (is3d && active) ensure3d();
     v3?.setActive(active && is3d);
   }
@@ -166,7 +195,6 @@ export function startUnderstand(
       masked,
       schemaOnly,
     });
-    ui.svg.dataset.zoom = diagram.zoom.toFixed(2).replace(/\.?0+$/, '');
   }
 
   // ---------- légende ----------
@@ -300,6 +328,7 @@ export function startUnderstand(
   ui.hideNames.addEventListener('change', () => {
     masked = ui.hideNames.checked;
     revealed = false;
+    ui.tip.hidden = true;
     buildLegend();
     renderSheet();
     syncDiagram();
@@ -314,83 +343,75 @@ export function startUnderstand(
     syncDiagram();
   });
 
-  // ---------- zoom et déplacement ----------
-  const showZoom = () => {
-    ui.svg.dataset.zoom = diagram.zoom.toFixed(2).replace(/\.?0+$/, '');
-  };
-  const zoom = (f: number, x?: number, y?: number) => {
-    diagram.zoomBy(f, x, y);
-    showZoom();
-  };
-  ui.zoomIn.addEventListener('click', () => zoom(1.5));
-  ui.zoomOut.addEventListener('click', () => zoom(1 / 1.5));
-  ui.zoomReset.addEventListener('click', () => {
-    diagram.resetZoom();
-    showZoom();
-  });
-  ui.svg.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault();
-      const r = ui.svg.getBoundingClientRect();
-      zoom(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
-    },
-    { passive: false },
-  );
+  // ---------- zoom (boutons ; molette, pincement et glisser sont gérés par chaque vue) ----------
+  ui.zoomIn.addEventListener('click', () => diagram.zoomBy(1.5));
+  ui.zoomOut.addEventListener('click', () => diagram.zoomBy(1 / 1.5));
+  ui.zoomReset.addEventListener('click', () => diagram.resetZoom());
 
-  // un doigt (ou la souris) déplace, deux doigts pincent ; un vrai déplacement n'ouvre pas de fiche
-  const pointers = new Map<number, { x: number; y: number }>();
-  let travel = 0;
-  let dragged = false;
-  ui.svg.addEventListener('pointerdown', (e) => {
-    if (e.button > 0) return;
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) {
-      travel = 0;
-      dragged = false;
-    }
-  });
-  ui.svg.addEventListener('pointermove', (e) => {
-    const p = pointers.get(e.pointerId);
-    if (!p) return;
-    const r = ui.svg.getBoundingClientRect();
-    if (pointers.size >= 2) {
-      const others = [...pointers.entries()].filter(([id]) => id !== e.pointerId);
-      const q = others[0]?.[1];
-      if (q) {
-        const before = Math.hypot(p.x - q.x, p.y - q.y);
-        const after = Math.hypot(e.clientX - q.x, e.clientY - q.y);
-        if (before > 10) zoom(after / before, (e.clientX + q.x) / 2 - r.left, (e.clientY + q.y) / 2 - r.top);
-        diagram.panBy((e.clientX - p.x) / 2, (e.clientY - p.y) / 2);
-      }
-      dragged = true;
-    } else {
-      travel += Math.hypot(e.clientX - p.x, e.clientY - p.y);
-      if (travel > 6) {
-        if (!dragged) ui.svg.setPointerCapture(e.pointerId);
-        dragged = true;
-        diagram.panBy(e.clientX - p.x, e.clientY - p.y);
-      }
-    }
-    p.x = e.clientX;
-    p.y = e.clientY;
-  });
-  const end = (e: PointerEvent) => {
-    pointers.delete(e.pointerId);
+  // ---------- outils ----------
+  function applyTool(): void {
+    const t = tool();
+    for (const b of ui.tools) b.setAttribute('aria-pressed', String(b.dataset.tool === t));
+    diagram.setTool(t);
+    v3?.setTool(t);
+    if (t !== 'pointer') ui.tip.hidden = true;
+  }
+  function chooseTool(t: ToolId): void {
+    chosenTool = t;
+    saveTool(t);
+    applyTool();
+  }
+  for (const b of ui.tools)
+    b.addEventListener('click', () => {
+      const t = b.dataset.tool;
+      if (t === 'pointer' || t === 'hand') chooseTool(t);
+    });
+  for (const view of [ui.diagramFig, ui.stage]) {
+    view.addEventListener('pointerenter', () => (overView = true));
+    view.addEventListener('pointerleave', () => (overView = false));
+  }
+
+  /** Nature de l'élément qui a le focus : champ de saisie, commande (qu'Espace actionne) ou autre. */
+  const focusKind = (t: EventTarget | null): 'text' | 'control' | 'other' => {
+    if (!(t instanceof Element)) return 'other';
+    if (t.closest('input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]'))
+      return 'text';
+    if (t.closest('button, a[href], input, summary, [role="button"], [role="radio"], [role="checkbox"]'))
+      return 'control';
+    return 'other';
   };
-  ui.svg.addEventListener('pointerup', end);
-  ui.svg.addEventListener('pointercancel', end);
-  // après un glissé, le clic qui suit ne sélectionne rien
-  ui.svg.addEventListener(
-    'click',
-    (e) => {
-      if (dragged) {
-        e.stopImmediatePropagation();
-        dragged = false;
+  const releaseSpace = () => {
+    if (!spaceHeld) return;
+    spaceHeld = false;
+    applyTool();
+  };
+  window.addEventListener('keydown', (e) => {
+    if (!active || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Space' || e.key === ' ') {
+      if (spaceHeld) {
+        e.preventDefault();
+        return;
       }
-    },
-    { capture: true },
-  );
+      if (e.repeat || !spaceGrabs(focusKind(e.target), overView)) return;
+      e.preventDefault();
+      spaceHeld = true;
+      applyTool();
+      return;
+    }
+    if (focusKind(e.target) === 'text') return;
+    const t = toolForKey(e.key);
+    if (t) {
+      e.preventDefault();
+      chooseTool(t);
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if ((e.code === 'Space' || e.key === ' ') && spaceHeld) {
+      e.preventDefault();
+      releaseSpace();
+    }
+  });
+  window.addEventListener('blur', releaseSpace);
 
   function rebuild(): void {
     if (selected && !find(selected)) selected = null;
@@ -400,6 +421,7 @@ export function startUnderstand(
     renderSheet();
   }
   rebuild();
+  applyTool();
   showMode();
 
   return {
@@ -417,6 +439,7 @@ export function startUnderstand(
     },
     setActive(on) {
       active = on;
+      if (!on) releaseSpace();
       showMode();
       if (on) syncDiagram();
     },

@@ -209,3 +209,28 @@ export function projectPoint(o: Orbit, p: P3, W: number, H: number): Projected {
   const focal = H / 2 / Math.tan(rad((o.fov ?? FOV) / 2));
   return { x: W / 2 + (dot(v, right) / depth) * focal, y: H / 2 - (dot(v, camUp) / depth) * focal, depth };
 }
+
+/**
+ * Déplace la vue (panoramique) de dx, dy pixels sur un écran de hauteur H : le point regardé glisse sous le pointeur,
+ * la caméra garde son orientation et sa distance. Avec frame, le point regardé reste dans la boîte du bateau.
+ */
+export function panOrbit(o: Orbit, dx: number, dy: number, H: number, frame?: BoatFrame): Orbit {
+  const eye = orbitPosition(o);
+  const fwd = unit(sub(o.target, eye));
+  const up: P3 =
+    Math.abs(fwd[2]) > 0.999999 ? unit([-Math.cos(rad(o.azimuth)), -Math.sin(rad(o.azimuth)), 0]) : [0, 0, 1];
+  const right = unit(cross(up, fwd));
+  const camUp = cross(fwd, right);
+  // mètres par pixel à la distance du point regardé
+  const k = (2 * o.distance * Math.tan(rad((o.fov ?? FOV) / 2))) / H;
+  let target: P3 = [
+    o.target[0] - (right[0] * dx - camUp[0] * dy) * k,
+    o.target[1] - (right[1] * dx - camUp[1] * dy) * k,
+    o.target[2] - (right[2] * dx - camUp[2] * dy) * k,
+  ];
+  if (frame) {
+    const lim = (v: number, i: 0 | 1 | 2) => Math.min(frame.hi[i], Math.max(frame.lo[i], v));
+    target = [lim(target[0], 0), lim(target[1], 1), lim(target[2], 2)];
+  }
+  return { ...o, target };
+}

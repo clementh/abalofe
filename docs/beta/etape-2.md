@@ -17,6 +17,19 @@ Fiche de comportement attendu, à valider par Clément avant le code.
 - Tourner autour du bateau en glissant (doigt ou souris), zoomer en pinçant ou à la molette, boutons + / −.
 - Boutons de vues prédéfinies : **Arrière**, **Avant**, **Travers**, **Dessus**, **Place du barreur**.
 - Un bouton « Recentrer » ramène à la vue par défaut.
+- **Outils Pointeur et Main** (ajoutés après coup, voir `etape-1.md`), mêmes boutons et mêmes raccourcis que pour les
+  schémas :
+  - **Pointeur** (par défaut) : glisser ne fait pas tourner la caméra ; l'élément visé est entouré (gaine colorée
+    autour d'un cordage, contour d'une surface) et son nom suit le curseur ; un clic ouvre sa fiche. Les éléments fins
+    se visent à l'écran avec une marge, sauf s'ils sont derrière une voile ou la coque ; un espar ou une petite pièce
+    collé à une surface (mât dans le fourreau, latte) reste visable. Au doigt, deux doigts tournent autour du bateau et
+    pincent pour zoomer.
+  - **Main** : glisser tourne autour du bateau ; **Maj + glisser** (ou deux doigts) déplace la vue, sans perdre le
+    bateau (le point regardé reste dans sa boîte) ; « Recentrer » et les vues prédéfinies le ramènent au centre. Un clic
+    sans glisser ouvre la fiche, comme sur les schémas.
+  - La barre d'espace maintenue passe en Main ; la molette et le pincement zooment toujours.
+- **Mousquetons** : en 3D aussi, chaque fil de trapèze des Hobie se termine par un mousqueton (anneau en D), visible en
+  zoomant.
 
 ## Éléments
 

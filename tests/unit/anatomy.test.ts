@@ -267,3 +267,56 @@ describe('noms masqués (révision)', () => {
     }
   });
 });
+
+describe('mousquetons des trapèzes', () => {
+  const clips = (e: AnatomyElement, view: 'top' | 'side') => e.views[view].shapes.filter((s) => s.kind === 'clip');
+  const clips3d = (e: AnatomyElement) => e.model.solids.filter((s) => s.kind === 'clip');
+
+  it('Hobie Cat 14 et 16 : chaque fil de trapèze se termine par un mousqueton, dans les deux vues et en 3D', () => {
+    for (const [id, wires] of [
+      ['hobie14', 2],
+      ['hobie16', 4],
+    ] as const) {
+      const t = el(id, 'trapeze');
+      expect(t.family).toBe('standing');
+      expect(
+        t.views.side.shapes.filter((s) => s.kind === 'line'),
+        id,
+      ).toHaveLength(wires);
+      expect(clips(t, 'top'), id).toHaveLength(wires);
+      expect(clips(t, 'side'), id).toHaveLength(wires);
+      expect(clips3d(t), id).toHaveLength(wires);
+      // le mousqueton pend au bout bas du fil
+      const lows = t.views.side.shapes.flatMap((s) =>
+        s.kind === 'line' ? [Math.min(...s.points.map((p) => p[1]))] : [],
+      );
+      for (const s of clips(t, 'side')) {
+        if (s.kind !== 'clip') continue;
+        expect(
+          lows.some((z) => Math.abs(z - s.at[1]) < 1e-6),
+          id,
+        ).toBe(true);
+        expect(s.dir[1], id).toBeLessThan(0);
+      }
+      // la fiche le dit
+      expect(t.specific, id).toMatch(/mousqueton/);
+      expect(t.specific, id).toMatch(/harnais/);
+      expect(t.specific, id).toMatch(/hauban/);
+    }
+  });
+
+  it('pas de mousqueton sur les haubans ni ailleurs', () => {
+    for (const id of BOAT_IDS)
+      for (const e of ANATOMY[id].elements) {
+        if (e.id === 'trapeze') continue;
+        expect(clips(e, 'top').length + clips(e, 'side').length + clips3d(e).length, `${id} ${e.id}`).toBe(0);
+      }
+  });
+
+  it('refuse un mousqueton sans direction', () => {
+    const a = clone(ANATOMY.hobie16);
+    const t = a.elements.find((e) => e.id === 'trapeze')!;
+    (t.views.side as { shapes: unknown[] }).shapes = [{ kind: 'clip', at: [0, 1], dir: [0, 0], len: 0.1 }];
+    expect(() => validateAnatomy('x', a)).toThrow(/mousqueton/);
+  });
+});

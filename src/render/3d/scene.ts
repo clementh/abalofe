@@ -25,6 +25,7 @@ import {
 import { modelAnchor, solidPoints } from '../../anatomy/solids';
 import type { BoatAnatomy, FamilyId, P3, Solid } from '../../anatomy/types';
 import { BOATS } from '../../boats/boats';
+import { clipOutline } from '../clip';
 import type { BoatFrame } from './camera';
 
 export interface SceneColors {
@@ -33,6 +34,15 @@ export interface SceneColors {
   sea: string;
   sky: string;
   muted: string;
+  /** contour de l'élément survolé par le Pointeur (par défaut : couleur de sélection) */
+  hover?: string;
+}
+
+/** Brin d'un élément fin (tube, petite pièce, mousqueton) : ligne brisée et rayon, pour viser à l'écran. */
+export interface Strand {
+  points: P3[];
+  r: number;
+  closed: boolean;
 }
 
 /** Un élément du bateau dans la scène. */
@@ -44,6 +54,10 @@ export interface ElementObject {
   pickables: Mesh[];
   /** volumes réellement dessinés : un clic sur eux l'emporte sur une zone élargie voisine */
   visuals: Mesh[];
+  /** surfaces (coque, voiles, appendices) : visées au rayon */
+  surfaces: Mesh[];
+  /** éléments fins (cordages, espars, petites pièces, mousquetons) : visés à l'écran, avec une marge */
+  strands: Strand[];
   /** surfaces qui cachent ce qui est derrière elles (coque, pont, voiles) */
   occluders: Mesh[];
   /** surbrillance visible à travers tout le reste, quand l'élément est choisi */
@@ -52,6 +66,8 @@ export interface ElementObject {
   /** points du volume, pour trouver un point cliquable à l'écran */
   samples: P3[];
   setSelected(on: boolean): void;
+  /** contour de l'élément visé par le Pointeur */
+  setHovered(on: boolean): void;
 }
 
 export interface BoatScene {
@@ -79,6 +95,23 @@ const TUBE_R: Record<FamilyId, number> = {
 };
 /** zone de clic minimale autour d'un tube ou d'une petite pièce (m) */
 const PICK_R = 0.06;
+/** rayon du fil d'un mousqueton (m) */
+const CLIP_R = 0.008;
+
+/** Contour fermé d'un mousqueton en 3D : dans le plan qui contient le fil et l'horizontale qui lui est perpendiculaire. */
+export function clipLoop(s: Extract<Solid, { kind: 'clip' }>): P3[] {
+  const d = s.dir;
+  let side: P3 = [-d[1], d[0], 0];
+  const n = Math.hypot(side[0], side[1]);
+  side = n > 1e-6 ? [side[0] / n, side[1] / n, 0] : [0, 1, 0];
+  const a = s.at;
+  const pts = clipOutline(s.len).loop.map(([u, v]): P3 => [
+    a[0] + d[0] * u + side[0] * v,
+    a[1] + d[1] * u + side[1] * v,
+    a[2] + d[2] * u + side[2] * v,
+  ]);
+  return [...pts, pts[0]!];
+}
 
 /**
  * Tube le long d'une ligne brisée, fermé à ses deux bouts : un anneau de sommets par point, orienté par transport
@@ -204,6 +237,12 @@ export function buildBoatScene(anatomy: BoatAnatomy, colors: SceneColors): BoatS
     }),
   );
 
+  const hoverColor = new Color(colors.hover ?? colors.sel);
+  const hoverSheath = mat(
+    new MeshBasicMaterial({ color: hoverColor, transparent: true, opacity: 0.5, depthWrite: false }),
+  );
+  const hoverEdge = mat(new LineBasicMaterial({ color: hoverColor, transparent: true, opacity: 0.95 }));
+
   const elements = new Map<string, ElementObject>();
   for (const e of anatomy.elements) {
     const group = new Group();
@@ -231,9 +270,31 @@ export function buildBoatScene(anatomy: BoatAnatomy, colors: SceneColors): BoatS
     xray.visible = false;
     xray.renderOrder = 20;
     const visuals: Mesh[] = [];
+    const surfaces: Mesh[] = [];
+    const strands: Strand[] = [];
+    // contour de survol : gaine autour des éléments fins, arêtes et bords des surfaces
+    const hover = new Group();
+    hover.visible = false;
+    hover.renderOrder = 15;
 
     for (const s of e.model.solids) {
-      if (s.kind === 'tube') {
+      if (s.kind === 'clip') {
+        const loop = clipLoop(s);
+        const g = keep(tubeGeometry(loop, CLIP_R, 6));
+        const m = new Mesh(g, lineMat);
+        m.userData.id = e.id;
+        m.userData.clip = true;
+        m.name = 'clip';
+        visuals.push(m);
+        group.add(m);
+        const pick = new Mesh(keep(tubeGeometry(loop, PICK_R, 5)), pickMaterial);
+        pick.userData.id = e.id;
+        pickables.push(pick);
+        group.add(pick);
+        xray.add(new Mesh(g, xrayMaterial));
+        hover.add(new Mesh(keep(tubeGeometry(loop, CLIP_R * 2.5, 6)), hoverSheath));
+        strands.push({ points: loop, r: CLIP_R, closed: true });
+      } else if (s.kind === 'tube') {
         const r = s.r ?? TUBE_R[e.family];
         const g = keep(tubeGeometry(s.points, r, e.family === 'spars' ? 10 : 6));
         const m = new Mesh(g, lineMat);
@@ -245,6 +306,8 @@ export function buildBoatScene(anatomy: BoatAnatomy, colors: SceneColors): BoatS
         pickables.push(pick);
         group.add(pick);
         xray.add(new Mesh(g, xrayMaterial));
+        hover.add(new Mesh(keep(tubeGeometry(s.points, Math.max(r * 2.2, r + 0.012), 6)), hoverSheath));
+        strands.push({ points: [...s.points], r, closed: false });
       } else if (s.kind === 'ball') {
         const g = keep(new SphereGeometry(s.r, 14, 10));
         const m = new Mesh(g, lineMat);
@@ -261,6 +324,10 @@ export function buildBoatScene(anatomy: BoatAnatomy, colors: SceneColors): BoatS
         const x = new Mesh(g, xrayMaterial);
         x.position.copy(m.position);
         xray.add(x);
+        const hs = new Mesh(keep(new SphereGeometry(s.r * 1.7, 12, 8)), hoverSheath);
+        hs.position.copy(m.position);
+        hover.add(hs);
+        strands.push({ points: [s.at], r: s.r, closed: false });
       } else {
         const g = keep(meshGeometry(s));
         const small = s.flat && (g.boundingSphere?.radius ?? 0) < 0.9;
@@ -269,36 +336,60 @@ export function buildBoatScene(anatomy: BoatAnatomy, colors: SceneColors): BoatS
         visuals.push(m);
         group.add(m);
         // arêtes vives soulignées (bouchains, tableau, bords de dérive) : formes lisibles comme sur un schéma
-        if (!s.flat) group.add(new LineSegments(keep(new EdgesGeometry(g, 28)), edgeMat));
+        const edges = keep(new EdgesGeometry(g, 28));
+        if (!s.flat) group.add(new LineSegments(edges, edgeMat));
         pickables.push(m);
         occluders.push(m);
+        surfaces.push(m);
         xray.add(new Mesh(g, xrayMaterial));
+        hover.add(new LineSegments(edges, hoverEdge));
       }
     }
-    group.add(xray);
+    group.add(xray, hover);
     const base = new Map<MeshLambertMaterial, Color>([
       [lineMat, lineColor],
       [surfMat, surfaceColor],
       [overlayMat, surfaceColor],
     ]);
+    let selected = false;
+    let hovered = false;
+    const paint = () => {
+      for (const [m, c] of base) {
+        m.color.copy(selected ? selColor : c);
+        if (selected) m.emissive.copy(selColor).multiplyScalar(0.35);
+        else if (hovered) m.emissive.copy(hoverColor).multiplyScalar(0.25);
+        else m.emissive.setRGB(0, 0, 0);
+      }
+    };
     elements.set(e.id, {
       id: e.id,
       family: e.family,
       group,
       pickables,
       visuals,
+      surfaces,
+      strands,
       occluders,
       xray,
       anchor: modelAnchor(e.model),
       samples: e.model.solids.flatMap((s) =>
-        s.kind === 'ball' ? [s.at] : s.kind === 'tube' ? alongTube(s.points) : faceCentres(s),
+        s.kind === 'ball'
+          ? [s.at]
+          : s.kind === 'tube'
+            ? alongTube(s.points)
+            : s.kind === 'clip'
+              ? alongTube(clipLoop(s)).filter((_, i) => i % 3 === 0)
+              : faceCentres(s),
       ),
       setSelected(on) {
-        for (const [m, c] of base) {
-          m.color.copy(on ? selColor : c);
-          m.emissive.copy(selColor).multiplyScalar(on ? 0.35 : 0);
-        }
+        selected = on;
+        paint();
         xray.visible = on;
+      },
+      setHovered(on) {
+        hovered = on;
+        paint();
+        hover.visible = on;
       },
     });
     root.add(group);

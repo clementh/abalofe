@@ -149,7 +149,7 @@ export const CATALOGUE = {
   trapeze: {
     name: 'Trapèze',
     family: 'standing',
-    role: 'Un câble accroché en haut du mât, terminé par un anneau qu’on accroche au harnais. Debout sur le bord de la coque, le marin sort tout le corps pour faire contrepoids.',
+    role: 'Un câble accroché en haut du mât, que le marin relie à son harnais. Debout sur le bord de la coque, il sort tout le corps pour faire contrepoids.',
   },
 
   // ---------- gréement courant ----------

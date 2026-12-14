@@ -2,6 +2,7 @@
 import { isFamilyId } from '../anatomy/families';
 import type { FamilyId } from '../anatomy/types';
 import { BOAT_IDS, type BoatId } from '../boats/boats';
+import { isToolId, type ToolId } from '../render/tools';
 
 const KEY = 'abalofe-records';
 
@@ -119,6 +120,29 @@ export function loadUnderstandPrefs(): UnderstandPrefs {
 export function saveUnderstandPrefs(p: UnderstandPrefs): void {
   try {
     localStorage.setItem(UNDERSTAND, JSON.stringify(p));
+  } catch {
+    // préférence non mémorisée : sans conséquence
+  }
+}
+
+// Outil du module Comprendre (Pointeur ou Main), mémorisé à part : Pointeur par défaut.
+const TOOL = 'abalofe-tool';
+
+export function parseTool(v: unknown): ToolId {
+  return isToolId(v) ? v : 'pointer';
+}
+
+export function loadTool(): ToolId {
+  try {
+    return parseTool(localStorage.getItem(TOOL));
+  } catch {
+    return 'pointer';
+  }
+}
+
+export function saveTool(t: ToolId): void {
+  try {
+    localStorage.setItem(TOOL, t);
   } catch {
     // préférence non mémorisée : sans conséquence
   }

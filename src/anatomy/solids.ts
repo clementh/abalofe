@@ -184,6 +184,8 @@ export function hullSection(
 
 /** Tous les points d'un volume (boîtes englobantes, point d'attache, tests). */
 export function solidPoints(s: Solid): P3[] {
+  if (s.kind === 'clip')
+    return [s.at, [s.at[0] + s.dir[0] * s.len, s.at[1] + s.dir[1] * s.len, s.at[2] + s.dir[2] * s.len]];
   if (s.kind === 'ball')
     return [
       [s.at[0] - s.r, s.at[1] - s.r, s.at[2] - s.r],
@@ -197,7 +199,7 @@ export function solidPoints(s: Solid): P3[] {
 export function modelAnchor(m: ElementModel): P3 {
   if (m.anchor) return m.anchor;
   const pts: P3[] = m.solids.flatMap((s) =>
-    s.kind === 'ball' ? [s.at] : s.kind === 'tube' ? samplePolyline(s.points, 8) : [...s.vertices],
+    s.kind === 'ball' || s.kind === 'clip' ? [s.at] : s.kind === 'tube' ? samplePolyline(s.points, 8) : [...s.vertices],
   );
   if (!pts.length) return [0, 0, 0];
   const lo = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k]!)));

@@ -3,6 +3,7 @@
 // Au près bâbord amures : vent de bâbord, bôme et voiles à tribord (y > 0), barreur au vent (y < 0).
 import {
   area,
+  clip3,
   cubic,
   dot,
   type Geometry,
@@ -367,7 +368,16 @@ export function catamaran(d: CatDims): CatParts {
     forestay: line3([bridleApex, hounds], { hiddenTop: true }),
     bridle: merge(...[1, -1].map((s) => line3([bowFitting(s), bridleApex]))),
     shrouds: merge(...[1, -1].map((s) => line3([chainplate(s), hounds]))),
-    trapeze: merge(...[1, -1].flatMap((s) => trapEnds(s).map((e) => line3([[hounds[0], 0, hounds[2] - 0.05], e])))),
+    // chaque fil se termine par un mousqueton, qu'on accroche au crochet du harnais (un hauban, lui, finit sur une
+    // cadène) : il pend dans le prolongement du fil
+    trapeze: merge(
+      ...[1, -1].flatMap((s) =>
+        trapEnds(s).flatMap((e) => {
+          const top: P3 = [hounds[0], 0, hounds[2] - 0.05];
+          return [line3([top, e]), clip3(e, [e[0] - top[0], e[1] - top[1], e[2] - top[2]])];
+        }),
+      ),
+    ),
     mainsheet: line3([
       boomAt(0.97),
       [car[0], car[1], car[2] + 0.08],

@@ -43,7 +43,8 @@ src/
   render/    dessin canevas : sea.ts (plan d'eau), plan.ts (plan du bateau), instruments.ts, shapes.ts,
              view.ts (repère cap en haut), scene.ts (types partagés) ;
              schémas SVG de « Comprendre » : diagram.ts, diagram-geometry.ts, labels.ts (étiquettes),
-             viewport.ts (zoom et déplacement) ;
+             viewport.ts (zoom et déplacement), tools.ts (outils Pointeur et Main : glisser, raccourcis), pick.ts
+             (élément visé, commun aux schémas et à la 3D), clip.ts (dessin du mousqueton des trapèzes) ;
              vue 3D de « Comprendre », chargée à la demande : 3d/camera.ts (orbite, vues prédéfinies, projection,
              sans three.js), 3d/labels3d.ts (noms flottants, sans three.js), 3d/scene.ts (objets three.js tirés de
              l'anatomie), 3d/view3d.ts (rendu, clics, glisser, noms)
@@ -52,8 +53,10 @@ src/
              storage.ts (records, préférences et navigation locaux), dom.ts
 tests/
   unit/      règles de voile, défis, fiches bateaux, anatomie, volumes 3D, caméra et scène 3D, schémas,
-             explications, conseil, vecteurs, vue, trackpad, navigation et préférences mémorisées
-  e2e/       navigateur : jeu, module Comprendre (schémas et 3D), PWA hors ligne, aucune ressource externe
+             explications, conseil, vecteurs, vue, trackpad, navigation et préférences mémorisées, outils et
+             élément visé
+  e2e/       navigateur : jeu, module Comprendre (schémas, 3D, outils Pointeur et Main), PWA hors ligne, aucune
+             ressource externe
   helpers/   « marins » automatiques utilisés par les tests
 docs/model.md   équations, conventions de signe, hypothèses, limites
 docs/beta/      cadrage de la bêta et fiches validées de chaque étape

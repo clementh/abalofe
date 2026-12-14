@@ -53,6 +53,32 @@ export const area = (points: readonly Point[], holes?: readonly (readonly Point[
   holes ? { kind: 'area', points, holes } : { kind: 'area', points };
 export const dot = (at: Point, r = 0.035): Shape => ({ kind: 'dot', at, r });
 
+/** Vecteur unitaire ; null si le vecteur est presque nul. */
+function unit2(v: Point): Point | null {
+  const n = Math.hypot(v[0], v[1]);
+  return n > 1e-6 ? [v[0] / n, v[1] / n] : null;
+}
+
+/**
+ * Mousqueton au bout d'un fil, décrit en 3D : accroché en at, dans le prolongement du fil (dir, unitaire), de
+ * longueur len (m). Dans une vue où le fil est vu de bout, il pend vers le bas de la vue.
+ */
+export function clip3(at: P3, dir: P3, len = 0.11): Geometry {
+  const n = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+  const d: P3 = [dir[0] / n, dir[1] / n, dir[2] / n];
+  const shape = (p: Point, v: Point, fallback: Point): Shape => ({
+    kind: 'clip',
+    at: p,
+    dir: unit2(v) ?? fallback,
+    len,
+  });
+  return {
+    top: { shapes: [shape(toTop(at), toTop(d), [-1, 0])] },
+    side: { shapes: [shape(toSide(at), toSide(d), [0, -1])] },
+    model: model([{ kind: 'clip', at, dir: d, len }]),
+  };
+}
+
 /** Élément décrit vue par vue (schémas), avec son volume en 3D. */
 export function views(top: ElementView, side: ElementView, model3: ElementModel): Geometry {
   return { top, side, model: model3 };
@@ -131,6 +157,7 @@ export function quad3(p0: P3, c: P3, p1: P3, n = 10): P3[] {
 
 /** Tous les points d'une forme (pour les boîtes englobantes et les tests). */
 export function shapePoints(s: Shape): Point[] {
+  if (s.kind === 'clip') return [s.at, [s.at[0] + s.dir[0] * s.len, s.at[1] + s.dir[1] * s.len]];
   if (s.kind === 'dot')
     return [
       [s.at[0] - s.r, s.at[1] - s.r],
